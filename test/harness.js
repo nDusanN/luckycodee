@@ -1,0 +1,251 @@
+/*
+ * Test i demo režim velikog ekrana. Učitava ga js/app.js samo uz ?selftest ili ?demo=<ekran>.
+ *   index.html?selftest   → logički testovi, rezultat u document.title i #selftest
+ *   index.html?demo=lobby|duel|result|slot|bonus|quiz|final → ekran za screenshot (sinhrono)
+ */
+(function () {
+  "use strict";
+  const params = new URLSearchParams(location.search);
+  const app = LK.app;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const sym = (id) => LK.slotSymbols.find((s) => s.id === id);
+  const col = (a, b, c) => [sym(a), sym(b), sym(c)];
+  const until = async (fn, ms = 15000) => { const t = Date.now(); while (!fn()) { if (Date.now() - t > ms) return false; await sleep(50); } return true; };
+
+  async function selftest() {
+    const out = [];
+    const check = (ok, msg) => { out.push(`${ok ? "ok  " : "FAIL"} ${msg}`); if (!ok) throw new Error(msg); };
+    // brže animacije za test
+    Object.assign(LK.config.slot, { spinBaseMs: 150, reelStaggerMs: 30, teaseMs: 60 });
+
+    try {
+      /* ---------- podaci ---------- */
+      check(LK.products.length === 8, "8 stikera u duelu (samo oni sa stola)");
+      check(LK.products.every((p) => LK.moves[p.move]), "svaki stiker ima kretanje");
+      check(new Set(LK.products.map((p) => p.move)).size === 8, "svako kretanje je različito");
+      check(new Set(LK.slotSymbols.map((s) => s.tile)).size === LK.slotSymbols.length, "svaki simbol u slotu ima svoju boju pozadine");
+
+      /* ---------- kretanja (analogni ulaz) ---------- */
+      const world = () => ({ width: 800, height: 450, time: 0, tokens: [], speed: 270, sound() {} });
+      const player = () => ({ x: 400, y: 225, vx: 0, vy: 0, r: 18, baseR: 18, heading: { x: 1, y: 0 }, fx: [], power: { s: {} } });
+      const run = (move, input, frames = 30, w = world(), p = player()) => {
+        const m = LK.moves[move];
+        if (m.start) m.start(p, w);
+        let maxStep = 0;
+        for (let i = 0; i < frames; i += 1) {
+          w.time += 1 / 60;
+          const bx = p.x;
+          const by = p.y;
+          m.update(p, typeof input === "function" ? input(i) : input, 1 / 60, w);
+          maxStep = Math.max(maxStep, Math.hypot(p.x - bx, p.y - by));
+        }
+        return { p, w, maxStep };
+      };
+      const base = run("none", { x: 1, y: 0 });
+      check(run("none", { x: 0.5, y: 0 }).p.x - 400 < (base.p.x - 400) * 0.6, "džojstik je analogan (pola otklona = sporije)");
+      check(run("turbo", { x: 1, y: 0 }).p.x - 400 > (base.p.x - 400) * 1.5, "Kotlin: turbo");
+      check(run("snake", (i) => (i < 10 ? { x: 1, y: 0 } : { x: -1, y: 0 })).p.heading.x > 0, "PyCharm: zmija ne može nazad");
+      check(run("snake", { x: 0, y: 0 }).p.x > 400, "PyCharm: zmija se kreće sama");
+      check(run("lion", { x: 1, y: 0 }, 70).maxStep > (270 / 60) * 2.5, "CLion: lav skače");
+      check(run("lightning", { x: 1, y: 0 }, 40).maxStep > 80, "WebStorm: munja");
+      const mw = world(); mw.tokens = [{ x: 500, y: 225 }];
+      run("magnet", { x: 0, y: 0 }, 20, mw);
+      check(mw.tokens[0].x < 500, "IDEA: magnet");
+      const tp = player(); tp.x = 790;
+      check(run("tunnel", { x: 1, y: 0 }, 20, world(), tp).p.x < 100, "GoLand: tunel kroz zid");
+      check(run("drift", (i) => (i < 30 ? { x: 1, y: 0 } : { x: 0, y: 0 }), 40).p.vx > 0, "Rider: drift klizi");
+      const aw = world(); aw.tokens = [{ x: 600, y: 225 }];
+      check(run("autopilot", { x: 0, y: 0 }, 30, aw).p.x > 450, "Junie: autopilot");
+
+      /* ---------- slot: plan i raspodela ---------- */
+      const E = LK.slotEngine;
+      const S = LK.config.slot;
+      let planOk = true;
+      for (let n = 1; n <= 20; n += 1) {
+        for (let k = 0; k < 30; k += 1) {
+          const p = E.plan(n);
+          const hits = p.filter(Boolean).length;
+          const want = Math.min(n, S.maxWins, Math.max(S.minWins, Math.round(n * S.hitRate)));
+          if (hits !== want) planOk = false;
+          // ravnomerno: u svakom od `want` jednakih delova tačno jedan pogodak
+          for (let s = 0; s < want; s += 1) {
+            const from = Math.floor((s * n) / want);
+            const to = Math.floor(((s + 1) * n) / want);
+            if (p.slice(from, to).filter(Boolean).length !== 1) planOk = false;
+          }
+        }
+      }
+      check(planOk, "plan: broj pogodaka i ravnomerna raspodela (1–20 spinova)");
+      check(E.plan(1)[0] === true, "1 spin = garantovan stiker");
+      check(E.plan(20).filter(Boolean).length === S.maxWins, `20 spinova = najviše ${S.maxWins} stikera`);
+      let sessOk = true;
+      let rare = 0;
+      let wins = 0;
+      for (let k = 0; k < 300; k += 1) {
+        const n = 1 + (k % 10);
+        const sess = E.session(n);
+        for (let i = 0; i < n; i += 1) {
+          const r = sess.next();
+          const hit = sess.schedule[i];
+          if (hit !== !!r.prize) sessOk = false;
+          if (r.wins.length !== (hit ? 1 : 0)) sessOk = false;
+          if (hit && r.wins[0].symbol.prize !== r.prize) sessOk = false;
+          if (r.prize) { wins += 1; if (r.symbol.rare) rare += 1; }
+        }
+      }
+      check(sessOk, "svaki planirani pogodak = tačno jedna linija; promašaj = nijedna");
+      out.push(`     retki stikeri: ${((rare / wins) * 100).toFixed(1)}% dobitaka`);
+      check(rare / wins < 0.25, "retki stikeri (Kodee, AI) su zaista retki");
+
+      /* ---------- tok bez telefona ---------- */
+      app.showResult({ scores: [5, 5], winner: null, diff: 0 });
+      check(app.state.screen === "result" && document.querySelector("#result-title").textContent === "Nerešeno", "nerešeno: nema slota");
+
+      app.state.screen = "lobby";
+      app.showResult({ scores: [9, 4], winner: 0, diff: 5 });
+      check(app.state.spinsTotal === 5, "pobeda 9:4 = 5 spinova");
+      app.openSlot();
+      check(app.state.screen === "slot", "slot ekran");
+      const planned = app.state.session.schedule.filter(Boolean).length;
+      for (let i = 0; i < 5; i += 1) {
+        app.pull();
+        app.pull(); // dupli pritisak dok se vrti se ignoriše
+        await until(() => !app.slot.spinning, 8000);
+        await sleep(30);
+      }
+      const got = Object.values(app.state.prizes).reduce((a, b) => a + b, 0);
+      check(got === planned, `stikera osvojeno = planirano (${got})`);
+      check(app.state.spinsLeft === 0, "potrošeno tačno 5 spinova");
+      check(await until(() => app.state.screen === "bonus", 4000), "posle spinova → duplo ili ništa");
+      app.decide("risk");
+      app.decide("keep"); // druga odluka se ignoriše
+      check(!document.querySelector("#quiz").hidden, "duplo → pitanje na ekranu");
+      const before = { ...app.state.prizes };
+      app.answer(app.state.question.a);
+      app.answer(!app.state.question.a);
+      check(Object.keys(before).every((k) => app.state.prizes[k] === before[k] * 2), "tačan odgovor duplira (samo jednom)");
+      check(await until(() => app.state.screen === "final", 5000) && document.body.dataset.outcome === "doubled", "kraj: duplo");
+
+      app.state.screen = "lobby";
+      app.showResult({ scores: [3, 1], winner: 0, diff: 2 });
+      app.state.prizes = { "Kotlin stiker": 1 };
+      app.openBonus();
+      app.decide("risk");
+      app.answer(!app.state.question.a);
+      check(await until(() => app.state.screen === "final", 5000) && document.body.dataset.outcome === "lost", "pogrešan odgovor briše");
+
+      app.state.screen = "lobby";
+      app.showResult({ scores: [3, 1], winner: 0, diff: 2 });
+      app.state.prizes = { "Kotlin stiker": 1 };
+      app.openBonus();
+      app.decide("keep");
+      check(document.body.dataset.outcome === "kept", "uzmi stikere");
+
+      /* ---------- duel ---------- */
+      app.toLobby();
+      const duel = app.duel;
+      app.startDuel();
+      duel.running = false;
+      duel.step(3.2);
+      check(duel.phase === "running", "odbrojavanje → runda");
+      duel.step(0.016);
+      check(duel.world.tokens.filter((t) => !t.kodee).length === LK.config.duel.onField, `uvek ${LK.config.duel.onField} stikera na terenu`);
+      const p1 = duel.players[0];
+      const tok = duel.world.tokens.find((t) => !t.kodee);
+      tok.x = p1.x; tok.y = p1.y;
+      duel.step(0.016);
+      check(p1.score === 1 && p1.power && p1.power.move === tok.product.move, "pokupljen stiker: +1 i njegovo kretanje");
+      check(!document.querySelector("#toast-0").hidden, "na ekranu se objasni šta moć radi");
+      for (let i = 0; i < 20; i += 1) duel.step(0.05);
+      check(duel.world.tokens.filter((t) => !t.kodee).length === LK.config.duel.onField, "pokupljen stiker se zameni novim");
+      const p2 = duel.players[1];
+      duel.world.tokens.push({ x: p2.x, y: p2.y, product: LK.kodee, kodee: true, born: duel.world.time });
+      const sc = p2.score;
+      duel.step(0.016);
+      check(p2.score === sc + 3, "zlatni Kodee = +3");
+      let ended = null;
+      const orig = duel.onEnd;
+      duel.onEnd = (r) => { ended = r; };
+      duel.players[0].score = 7; duel.players[1].score = 3;
+      duel.world.time = LK.config.duel.roundSeconds - 0.01;
+      duel.step(0.05);
+      duel.onEnd = orig;
+      check(ended && ended.winner === 0 && ended.diff === 4, "kraj runde: pobednik i razlika");
+
+      document.title = "SELFTEST PASS";
+    } catch (e) {
+      document.title = `SELFTEST FAIL: ${e.message}`;
+      out.push(String(e.stack || e));
+    }
+    const pre = document.createElement("pre");
+    pre.id = "selftest";
+    pre.textContent = out.join("\n");
+    document.body.appendChild(pre);
+  }
+
+  /* Sinhrono (pre "load"), da ga headless --screenshot uhvati. */
+  function demo(screen) {
+    LK.setMuted(true);
+    const seats = app.seats;
+    seats[0].name = "Ana"; seats[1].name = "Marko";
+    const s0 = document.querySelector(".seat[data-seat='0']");
+    const s1 = document.querySelector(".seat[data-seat='1']");
+    s0.classList.add("is-joined", "is-ready");
+    s0.querySelector(".seat__name").textContent = "Ana";
+    s0.querySelector(".seat__state").textContent = "Spreman";
+    s1.classList.add("is-joined");
+    s1.querySelector(".seat__name").textContent = "Marko";
+    s1.querySelector(".seat__state").textContent = "Nije spreman";
+    document.querySelectorAll("[data-name]").forEach((el, i) => { el.textContent = seats[i].name; });
+    const qr = window.qrcode(0, "M"); qr.addData("http://192.168.1.20:8080/pad"); qr.make();
+    document.querySelector("#qr").innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+    document.querySelector("#join-url").textContent = "192.168.1.20:8080/pad";
+    document.querySelector("#join-qr").classList.add("has-qr");
+    try { localStorage.setItem(`lk-board-${new Date().toISOString().slice(0, 10)}`, JSON.stringify([{ name: "Ana", score: 21 }, { name: "Jovan", score: 18 }, { name: "Mila", score: 15 }])); } catch { /* */ }
+    if (screen === "lobby") { app.toLobby(); return; }
+    if (screen === "duel") {
+      const duel = app.duel;
+      app.startDuel();
+      duel.running = false;
+      duel.step(3.2);
+      for (let i = 0; i < 30; i += 1) duel.step(0.05);
+      const [a, b] = duel.players;
+      duel.givePower(a, LK.products.find((p) => p.id === "pycharm"));
+      duel.givePower(b, LK.products.find((p) => p.id === "clion"));
+      seats[0].input = { x: 0.8, y: -0.5 };
+      seats[1].input = { x: -1, y: 0.2 };
+      for (let i = 0; i < 25; i += 1) duel.step(0.03);
+      a.score = 8; b.score = 6;
+      duel.world.tokens.push({ x: duel.width * 0.55, y: duel.height * 0.3, product: LK.kodee, kodee: true, born: duel.world.time });
+      duel.updateHud(true);
+      duel.ui.countdown.hidden = true;
+      duel.draw();
+      const el = document.querySelector("#toast-0");
+      const p = LK.products.find((x) => x.id === "pycharm");
+      el.innerHTML = `<span class="toast__tile" style="--tile:${p.tile}"><img src="${p.src}" alt=""></span><div><b>${p.name} · ${p.power}</b><span>${p.rule}</span></div>`;
+      el.hidden = false;
+      return;
+    }
+    app.showResult({ scores: [14, 9], winner: 0, diff: 5 });
+    if (screen === "result") return;
+    app.openSlot();
+    const g = [col("kotlin", "pycharm", "rider"), col("webstorm", "pycharm", "goland"), col("idea", "kodee", "junie"), col("jetbrains", "pycharm", "clion"), col("rider", "ai", "kotlin")];
+    const res = { grid: g, wins: LK.slotEngine.evaluate(g), prize: "PyCharm stiker", symbol: sym("pycharm") };
+    app.state.session.next();
+    app.state.spinsLeft = 3;
+    app.slot.setResult(res);
+    app.afterSpin(res);
+    app.setLever(0.35);
+    if (screen === "slot") return;
+    app.state.prizes = { "PyCharm stiker": 1, "Kodee stiker": 1 };
+    app.openBonus();
+    if (screen === "bonus") return;
+    app.decide("risk");
+    if (screen === "quiz") return;
+    app.state.prizes = { "PyCharm stiker": 2, "Kodee stiker": 2 };
+    app.showFinal("doubled");
+  }
+
+  if (params.has("selftest")) selftest();
+  else demo(params.get("demo"));
+})();

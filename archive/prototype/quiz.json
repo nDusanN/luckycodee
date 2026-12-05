@@ -1,0 +1,82 @@
+[
+  {
+    "question": "JetBrains Air je okruženje za razvoj softvera koje podržava rad sa AI agentima.",
+    "answer": true,
+    "explanation": "Air je JetBrainsovo agentno razvojno okruženje, osmišljeno za rad sa AI agentima."
+  },
+  {
+    "question": "Junie je programski jezik koji je napravio JetBrains.",
+    "answer": false,
+    "explanation": "Junie je JetBrainsov AI agent za programiranje, a ne programski jezik."
+  },
+  {
+    "question": "JetBrainsova ponuda obuhvata 10 IDE-a, među kojima su IntelliJ IDEA, PyCharm, WebStorm, PhpStorm, GoLand, Rider, CLion, DataGrip, RubyMine i RustRover.",
+    "answer": true,
+    "explanation": "Ovih deset proizvoda čine JetBrainsovu ponudu IDE-a."
+  },
+  {
+    "question": "Kotlin je JetBrainsov IDE.",
+    "answer": false,
+    "explanation": "Kotlin je programski jezik koji je razvio JetBrains, a ne IDE."
+  },
+  {
+    "question": "IntelliJ IDEA pruža podršku za razvoj u Javi i Kotlinu.",
+    "answer": true,
+    "explanation": "IntelliJ IDEA je IDE za razvoj u jezicima kao što su Java i Kotlin."
+  },
+  {
+    "question": "PyCharm je JetBrainsov IDE prvenstveno namenjen za PHP.",
+    "answer": false,
+    "explanation": "PyCharm je JetBrainsov IDE za Python; PhpStorm je IDE za PHP."
+  },
+  {
+    "question": "WebStorm je JetBrainsov IDE za JavaScript i TypeScript.",
+    "answer": true,
+    "explanation": "WebStorm je JetBrainsov IDE za razvoj u JavaScriptu i TypeScriptu."
+  },
+  {
+    "question": "PhpStorm je JetBrainsov programski jezik.",
+    "answer": false,
+    "explanation": "PhpStorm je IDE za PHP; sam PHP je programski jezik."
+  },
+  {
+    "question": "GoLand je JetBrainsov IDE za razvoj u Go jeziku.",
+    "answer": true,
+    "explanation": "GoLand je JetBrainsov IDE namenjen razvoju u Go jeziku."
+  },
+  {
+    "question": "Rider je JetBrainsov IDE za razvoj u Rustu.",
+    "answer": false,
+    "explanation": "Rider je JetBrainsov IDE za .NET razvoj; RustRover je IDE za Rust."
+  },
+  {
+    "question": "CLion je JetBrainsov IDE za C i C++.",
+    "answer": true,
+    "explanation": "CLion je JetBrainsov IDE za razvoj u C i C++."
+  },
+  {
+    "question": "DataGrip je JetBrainsov IDE za Ruby.",
+    "answer": false,
+    "explanation": "DataGrip je namenjen radu sa bazama podataka, dok je RubyMine IDE za Ruby."
+  },
+  {
+    "question": "RubyMine je JetBrainsov IDE za Ruby.",
+    "answer": true,
+    "explanation": "RubyMine je JetBrainsov IDE za razvoj u Rubyju."
+  },
+  {
+    "question": "RustRover je JetBrainsov IDE za Go.",
+    "answer": false,
+    "explanation": "RustRover je JetBrainsov IDE za Rust; GoLand je IDE za Go."
+  },
+  {
+    "question": "Java je programski jezik, a ne JetBrainsov IDE.",
+    "answer": true,
+    "explanation": "Java je programski jezik; IntelliJ IDEA je jedan od IDE-a za razvoj u Javi."
+  },
+  {
+    "question": "Air je JetBrainsov programski jezik.",
+    "answer": false,
+    "explanation": "Air je JetBrainsovo razvojno okruženje za rad sa AI agentima, a ne jezik."
+  }
+]

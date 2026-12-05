@@ -1,0 +1,1389 @@
+<!doctype html>
+<html lang="sr-Latn">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4eddd">
+    <title>Lucky Kodee · Taster na taster</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #f4eddd;
+        --ink: #171714;
+        --muted: #56544e;
+        --line: #171714;
+        --coral: #ed594b;
+        --blue: #2857d8;
+        --token: #f4b52f;
+        font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+        background: var(--paper);
+        color: var(--ink);
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-width: 320px; min-height: 100vh; }
+      button { font: inherit; }
+      button:focus-visible { outline: 4px solid var(--blue); outline-offset: 4px; }
+      .page { width: min(100% - 40px, 1320px); margin: 0 auto; padding: 27px 0 30px; }
+      .masthead { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 20px; }
+      .brandline { margin: 0 0 4px; font-size: clamp(18px, 2.2vw, 28px); font-weight: 1000; letter-spacing: -.075em; line-height: .95; }
+      h1 { margin: 0; font-size: clamp(44px, 8vw, 106px); font-weight: 1000; letter-spacing: -.09em; line-height: .86; }
+      .edition { margin: 0 0 3px; font-size: 11px; font-weight: 900; letter-spacing: .12em; text-align: right; text-transform: uppercase; }
+      .scoreboard { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 18px; margin: 20px 0 12px; }
+      .player-score { display: flex; align-items: center; gap: 12px; min-width: 0; }
+      .player-score.right { justify-content: flex-end; text-align: right; }
+      .shape-mark { flex: 0 0 auto; width: 23px; height: 23px; border: 3px solid var(--ink); background: var(--coral); transform: rotate(-12deg); }
+      .player-score.right .shape-mark { background: var(--blue); transform: rotate(45deg); }
+      .player-info { min-width: 0; }
+      .player-name { display: block; font-size: 12px; font-weight: 1000; letter-spacing: .08em; }
+      .player-controls { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; font-weight: 700; }
+      .score { margin-left: 5px; font-size: clamp(34px, 5vw, 58px); font-weight: 1000; letter-spacing: -.08em; line-height: .9; font-variant-numeric: tabular-nums; }
+      .player-score.right .score { margin-right: 5px; margin-left: 0; }
+      .clock { min-width: 110px; text-align: center; }
+      .clock-label { display: block; margin-bottom: 2px; font-size: 9px; font-weight: 900; letter-spacing: .18em; }
+      .clock-value { font-size: clamp(29px, 4vw, 43px); font-weight: 1000; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+      .clock-value.urgent { color: #b83227; }
+      .cooldown { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; font-weight: 800; }
+      .stage { position: relative; overflow: hidden; border: 4px solid var(--ink); border-radius: 7px; background: var(--paper); box-shadow: 8px 8px 0 var(--ink); }
+      canvas { display: block; width: 100%; height: clamp(300px, min(58vw, 66vh), 670px); touch-action: manipulation; }
+      .phase-layer { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; background: #f4eddddc; text-align: center; }
+      .phase-layer[hidden] { display: none; }
+      .phase-card { max-width: 560px; }
+      .phase-title { margin: 0; font-size: clamp(27px, 5.2vw, 60px); font-weight: 1000; letter-spacing: -.075em; line-height: .95; }
+      .phase-copy { margin: 12px 0 18px; font-size: clamp(12px, 1.6vw, 16px); font-weight: 750; line-height: 1.45; }
+      .start-button { min-height: 54px; padding: 0 24px; border: 3px solid var(--ink); border-radius: 4px; color: var(--paper); background: var(--ink); box-shadow: 5px 5px 0 var(--coral); cursor: pointer; font-size: 13px; font-weight: 1000; letter-spacing: .06em; }
+      .start-button:hover { transform: translate(-1px, -1px); box-shadow: 7px 7px 0 var(--coral); }
+      .below { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 18px; padding-top: 17px; }
+      .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+      .control-group { display: flex; align-items: center; gap: 7px; }
+      .control-label { font-size: 10px; font-weight: 1000; letter-spacing: .04em; }
+      kbd { display: inline-grid; min-width: 25px; height: 25px; place-items: center; padding: 0 5px; border: 2px solid var(--ink); border-bottom-width: 4px; border-radius: 4px; background: #fffaf0; font: inherit; font-size: 10px; font-weight: 900; line-height: 1; }
+      .control-group.left kbd { border-color: var(--coral); }
+      .control-group.right kbd { border-color: var(--blue); }
+      .rule { margin: 0; color: var(--muted); font-size: 10px; font-weight: 700; text-align: center; }
+      .rule strong { color: var(--ink); }
+      .footer-note { margin: 13px 0 0; color: var(--muted); font-size: 10px; line-height: 1.45; text-align: center; }
+      .footer-note strong { color: var(--ink); }
+      .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+      @media (max-width: 760px) {
+        .page { width: min(100% - 28px, 1320px); padding-top: 20px; }
+        .masthead { align-items: flex-start; }
+        .edition { max-width: 120px; line-height: 1.4; }
+        .scoreboard { gap: 7px; }
+        .player-score { gap: 7px; }
+        .shape-mark { width: 17px; height: 17px; border-width: 2px; }
+        .player-name { font-size: 10px; }
+        .player-controls { font-size: 8px; }
+        .score { font-size: 36px; }
+        .clock { min-width: 78px; }
+        .clock-value { font-size: 30px; }
+        canvas { height: clamp(300px, 78vw, 490px); }
+        .below { grid-template-columns: 1fr; gap: 12px; }
+        .controls { justify-content: center; }
+        .rule { grid-row: 2; }
+      }
+      @media (max-width: 420px) {
+        .page { width: calc(100% - 22px); }
+        .masthead { gap: 8px; }
+        .brandline { font-size: 16px; }
+        h1 { font-size: clamp(40px, 11vw, 48px); }
+        .edition { font-size: 9px; }
+        .player-controls { max-width: 72px; line-height: 1.3; }
+        .scoreboard { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+        .control-group { gap: 5px; }
+        .controls { gap: 9px; }
+        kbd { min-width: 22px; height: 23px; padding: 0 3px; font-size: 9px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+      }
+      .booth-brand { display:flex; align-items:center; gap:12px; }
+      .booth-brand img { display:block; width:60px; height:60px; object-fit:contain; }
+      .phase-title { font-size:clamp(2.5rem,6.8vw,6.5rem); }
+      .tool-strip { margin:20px 0; padding-top:14px; border-top:2px solid var(--ink); }
+      .tool-strip h2 { font-size:1rem; margin:0 0 9px; }
+      .tools { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+      .tools a { display:flex; align-items:flex-start; gap:10px; color:inherit; padding:10px; text-decoration:none; border:1px solid currentColor; border-radius:5px; }
+      .tools a:hover strong { text-decoration:underline; }
+      .tools img { width:34px; height:34px; object-fit:contain; }
+      .tools small { display:block; font-size:.8rem; font-weight:500; margin-top:3px; }
+      .tool-strip[hidden] { display:none; }
+      @media(max-width:680px) {
+        .tools { grid-template-columns:1fr; }
+        .booth-brand img { width:42px; height:42px; }
+      }
+#phase-layer:has(.lucky-home:not([hidden])) {
+  position: absolute;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(10px, 3vw, 30px);
+  background:
+    radial-gradient(ellipse at 14% 10%, #ffdc52 0 11%, transparent 42%),
+    radial-gradient(ellipse at 88% 90%, #ff6656 0 12%, transparent 43%),
+    linear-gradient(135deg, #40d9df, #4167e8 58%, #7657d8);
+}
+
+#phase-layer:has(.lucky-home:not([hidden]))::before {
+  position: absolute;
+  z-index: -1;
+  inset: -35%;
+  background: repeating-linear-gradient(132deg, transparent 0 48px, #fff 49px 55px);
+  content: "";
+  opacity: .16;
+  pointer-events: none;
+  transform: rotate(-8deg);
+}
+
+.phase-card:has(.lucky-home:not([hidden])) {
+  width: min(100%, 560px);
+  max-height: 100%;
+  overflow: auto;
+  padding: 8px;
+}
+
+.lucky-home {
+  display: grid;
+  grid-template-areas:
+    "mascot wordmark"
+    "mascot subtitle"
+    "attribution attribution";
+  grid-template-columns: minmax(94px, .75fr) minmax(0, 1.4fr);
+  align-items: center;
+  gap: 5px clamp(12px, 3vw, 24px);
+  padding: clamp(14px, 3vw, 24px);
+  border: 4px solid #171714;
+  border-radius: 9px;
+  background:
+    linear-gradient(135deg, transparent 0 78%, #ffdc52 78% 84%, transparent 84%),
+    #fff8e7;
+  box-shadow: 7px 7px 0 #171714;
+  color: #171714;
+  text-align: left;
+}
+
+.lucky-mascot {
+  grid-area: mascot;
+  display: block;
+  justify-self: center;
+  width: min(100%, 170px);
+  max-height: 190px;
+  object-fit: contain;
+  filter: drop-shadow(3px 4px 0 #ed594b);
+  transform-origin: 50% 88%;
+  animation: lucky-kodee-bob-and-wave 3.6s ease-in-out infinite;
+}
+
+.lucky-wordmark {
+  grid-area: wordmark;
+  align-self: end;
+  margin: 0;
+  color: #171714;
+  font-size: clamp(30px, 6.2vw, 54px);
+  font-weight: 1000;
+  letter-spacing: -.075em;
+  line-height: .9;
+  text-wrap: balance;
+}
+
+.lucky-subtitle {
+  grid-area: subtitle;
+  align-self: start;
+  margin: 3px 0 0;
+  color: #34332f;
+  font-size: clamp(12px, 1.8vw, 16px);
+  font-weight: 800;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.lucky-attribution {
+  grid-area: attribution;
+  justify-self: center;
+  margin: 7px 0 0;
+  padding-top: 8px;
+  border-top: 2px dashed #17171466;
+  color: #56544e;
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.phase-card:has(.lucky-home:not([hidden])) .start-button {
+  width: min(100%, 330px);
+  min-height: 52px;
+  margin-top: 13px;
+  padding: 9px 16px;
+  border: 3px solid #171714;
+  border-radius: 5px;
+  background: #171714;
+  box-shadow: 5px 5px 0 #ffdc52;
+  color: #fff8e7;
+  font-size: clamp(11px, 2.5vw, 14px);
+  line-height: 1.2;
+  white-space: normal;
+}
+
+.phase-card:has(.lucky-home:not([hidden])) .start-button:hover {
+  box-shadow: 7px 7px 0 #ffdc52;
+}
+
+@keyframes lucky-kodee-bob-and-wave {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  24% { transform: translateY(-5px) rotate(-1.5deg); }
+  48% { transform: translateY(-2px) rotate(1.5deg); }
+  72% { transform: translateY(-6px) rotate(-1deg); }
+}
+
+@media (max-width: 480px) {
+  #phase-layer:has(.lucky-home:not([hidden])) {
+    padding: 8px;
+  }
+
+  .phase-card:has(.lucky-home:not([hidden])) {
+    padding: 4px;
+  }
+
+  .lucky-home {
+    grid-template-columns: minmax(76px, .65fr) minmax(0, 1.5fr);
+    gap: 4px 11px;
+    padding: 12px;
+    border-width: 3px;
+    box-shadow: 5px 5px 0 #171714;
+  }
+
+  .lucky-mascot {
+    width: min(100%, 115px);
+    max-height: 130px;
+  }
+
+  .lucky-wordmark {
+    font-size: clamp(26px, 8.5vw, 39px);
+  }
+
+  .lucky-attribution {
+    margin-top: 5px;
+    padding-top: 6px;
+    font-size: 9px;
+  }
+
+  .phase-card:has(.lucky-home:not([hidden])) .start-button {
+    min-height: 48px;
+    margin-top: 10px;
+    padding-inline: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lucky-mascot {
+    animation: none !important;
+  }
+}
+      [hidden] { display:none !important; }
+      .phase-card:has(.lucky-home:not([hidden])) {overflow:visible}
+      .phase-card:has(.lucky-home:not([hidden])) .phase-copy {margin:.7em 0;color:#111;background:#fff8e7;padding:.35em;border-radius:5px}
+      #final-button {background:#f6ce46;color:#151415;margin-left:.4em}
+      .power-board {display:grid;grid-template-columns:1fr 1fr;gap:.5em;margin:.7em 0 0}
+      .power-board p {margin:0;padding:.55em;border:2px solid currentColor;border-radius:5px;font-size:clamp(12px,1.35vw,18px);font-weight:750}
+      #power-right {text-align:right}
+      .lucky-final {margin:1.4em 0;padding:clamp(12px,3vw,24px);border:3px solid #161618;background:#fff8e7;border-radius:8px}
+      .lucky-final h2 {margin-top:0}
+      #sticker-count {font-size:clamp(18px,3vw,32px);font-weight:850}
+      .lucky-quiz {margin:1em 0}
+      .lucky-quiz button, #redeem {padding:.65em 1em;border:2px solid #151515;border-radius:5px;background:#fff;color:#151515;font-weight:850;min-height:44px}
+      .lucky-quiz button:disabled,#redeem:disabled {opacity:.55}
+      .product-guide {margin-top:1em}
+      .product-guide li {display:grid;grid-template-columns:minmax(120px,1fr) 3fr;gap:10px;padding:.45em 0}
+      .product-guide img {width:24px;height:24px;vertical-align:middle;margin-right:6px}
+      .product-guide a {color:inherit}
+      @media(max-width:540px) {
+        #final-button {margin:.4em 0 0}
+        .product-guide ul {padding:0}
+        .product-guide li {grid-template-columns:1fr;gap:.35em}
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="masthead">
+        <div>
+          <p class="brandline">LUCKY KODEE</p>
+          <h1>TASTER NA TASTER</h1>
+        </div>
+        <div class="booth-brand"><a aria-label="JetBrains" href="https://www.jetbrains.com/" target="_blank" rel="noopener"><img alt="JetBrains" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyOTgiIGhlaWdodD0iNjQiIGZpbGw9Im5vbmUiIHZpZXdCb3g9IjAgMCAyOTggNjQiPgogIDxwYXRoIGZpbGw9IiMwMDAiIGQ9Ik04Ni40ODQ0IDQwLjU4NThjMCAuODQ2NC0uMTc5MiAxLjU5MzMtLjUzNzcgMi4yNTA1LS4zNTg1LjY1NzMtLjg1NjQgMS4xNjUxLTEuNTEzNyAxLjUyMzYtLjY1NzIuMzU4NS0xLjM5NDEuNTM3OC0yLjI0MDYuNTM3OEg3OHY2LjEwNDRoNS4wNzg3YzEuOTEyIDAgMy42MjQ4LS40MjgyIDUuMTQ4NC0xLjI4NDYgMS41MjM2LS44NTY0IDIuNzE4Ni0yLjA0MTUgMy41ODUtMy41NDUyLjg2NjMtMS41MDM3IDEuMzA0NS0zLjE5NjYgMS4zMDQ1LTUuMDg4NlYyMS4wMTc4aC02LjYzMjJ2MTkuNTY4Wm0xNy44NTU2LTEuODIyNGgxMy44OTF2LTUuNjA2NUgxMDQuMzR2LTYuMzYzM2gxNS4zNTV2LTUuNzc1OEg5Ny44NzY2djI5Ljk3NDNoMjIuMjQ2NHYtNS43NzU3SDEwNC4zNHYtNi40NTNabTE3Ljg2NS0xMS44MDA1aDguODgydjI0LjAxOTNoNi42MzNWMjYuOTYyOWg4Ljg0MnYtNS45NDUxaC0yNC4zNjd2NS45NTUxbC4wMS0uMDFabTQ3LjAyMiA5LjAwMjJjLS41MTctLjI3ODgtMS4wODUtLjQ4NzktMS42NzMtLjY0NzIuNDQ5LS4xMjk1Ljg3Ny0uMjg4OCAxLjI3NS0uNDg4IDEuMDk2LS41Njc2IDEuOTYyLTEuMzY0MyAyLjU3OS0yLjM5LjYxOC0xLjAyNTcuOTM2LTIuMjAwNy45MzYtMy41MzUxIDAtMS41MjM3LS40MTgtMi44ODc5LTEuMjQ0LTQuMDkyOS0uODI3LTEuMTk1LTEuOTkyLTIuMTMxLTMuNDg2LTIuODA4Mi0xLjQ5NC0uNjY3Mi0zLjIwNi0xLjAwNTgtNS4xMTgtMS4wMDU4aC0xMy4zMTV2MjkuOTc0M2gxMy41NzRjMi4wMTEgMCAzLjgwNC0uMzQ4NSA1LjM4Ny0xLjA1NTYgMS41NzMtLjcwNyAyLjc5OC0xLjY4MjkgMy42NzUtMi45NDc2Ljg2Ni0xLjI1NDcgMS4zMDQtMi42ODg3IDEuMzA0LTQuMzAyIDAtMS40ODM3LS4zMzgtMi44MDgyLTEuMDI2LTMuOTgzMy0uNjg3LTEuMTc1LTEuNjMzLTIuMDgxMi0yLjg1OC0yLjcyODVsLS4wMS4wMDk5Wm0tMTMuNjAzLTkuOTE4NGg1Ljg4NmMuODE2IDAgMS41MzMuMTQ5NCAyLjE2MS40MzgyLjYyNy4yODg4IDEuMTE1LjcwNyAxLjQ2NCAxLjI1NDcuMzQ4LjUzNzguNTI3IDEuMTc1MS41MjcgMS45MDIxIDAgLjcyNjktLjE3OSAxLjQxNC0uNTI3IDEuOTgxNy0uMzQ5LjU2NzYtLjgzNy45OTU4LTEuNDY0IDEuMzA0NS0uNjI4LjMwODctMS4zNDUuNDU4MS0yLjE2MS40NTgxaC01Ljg4NnYtNy4zNDkyLjAwOTlabTEwLjEzOCAxOC4xMzRjLS4zNzguNTY3Ni0uOTE2IDEuMDA1OC0xLjYwMyAxLjMxNDUtLjY5Ny4zMDg3LTEuNDg0LjQ1ODEtMi4zOS40NTgxaC02LjE0NXYtNy42ODc4aDYuMTQ1Yy44ODYgMCAxLjY3My4xNjkzIDIuMzcuNDk3OS42ODcuMzI4NiAxLjIzNS43ODY3IDEuNjEzIDEuMzg0Mi4zNzguNTk3NS41NzggMS4yNzQ3LjU3OCAyLjA0MTQgMCAuNzY2OC0uMTkgMS40MjQxLS41NjggMS45OTE3Wm0yOS41OTYtNS4zMDc3YzEuNjYzLS43OTY3IDIuOTQ3LTEuOTIyIDMuODY0LTMuMzY1OS45MTYtMS40NDQgMS4zNzQtMy4xMTcgMS4zNzQtNS4wMjg5IDAtMS45MTItLjQ0OC0zLjUyNTMtMS4zNDQtNC45NTkyLS44OTctMS40MzQtMi4xNzEtMi41Mzk0LTMuODE0LTMuMzI2MS0xLjY0NC0uNzg2Ny0zLjU0Ni0xLjE3NTEtNS43MTctMS4xNzUxaC0xMy4xMjR2MjkuOTc0M2g2LjY0MlY0MC4wNzc5aDQuMzIybDYuMDg0IDEwLjkxNDJoNy41NzhsLTYuODUxLTExLjcyMDhjLjMzOS0uMTE5NS42NzctLjI0OS45OTYtLjM5ODNoLS4wMVptLTIuMTUxLTYuMTI0NGMtLjM2OS42Mjc0LS44OTYgMS4xMTU0LTEuNTgzIDEuNDQ0LS42ODguMzM4Ni0xLjQ5NC41MDc4LTIuNDIuNTA3OGgtNS45NzV2LTguMjk1Mmg1Ljk3NWMuOTI2IDAgMS43MzIuMTY5MyAyLjQyLjQ5NzkuNjg3LjMyODcgMS4yMTQuODE2NiAxLjU4MyAxLjQzNC4zNjguNjE3NC41NTggMS4zNTQ0LjU1OCAyLjE5MDggMCAuODM2NS0uMTkgMS41NzM0LS41NTggMi4yMDA4di4wMTk5Wm0yMC41OTQtMTEuNzMwOC0xMC43MDYgMjkuOTc0M2g2Ljc0MmwyLjEyMS02LjYxMjJoMTEuMTE0bDIuMjcgNi42MTIyaDYuNjEyTDIyMC45OSAyMS4wMTc4aC03LjE4OVptLS4zMzkgMTguMzQzMSAzLjQ0NS0xMC41NzU2LjQwOS0xLjkyMi40MDggMS45MjIgMy42ODUgMTAuNTc1NmgtNy45NDdabTIwLjY5MyAxMS42MzEyaDYuODUxVjIxLjAxNzhoLTYuODUxdjI5Ljk3NDNabTMxLjAyLTkuNjk5My0xMi44OTYtMjAuMjc1aC02LjQ2M3YyOS45NzQzaDYuMDU1VjMwLjcxNzJsMTIuODI2IDIwLjI3NDloNi41MzNWMjEuMDE3OGgtNi4wNTV2MjAuMjc1Wm0zMS41MjgtMy4zNTU5Yy0uNjQ3LTEuMjQ0OC0xLjU2NC0yLjI5MDQtMi43MjktMy4xMzY5LTEuMTY1LS44NDY0LTIuNTA5LTEuNDA0MS00LjAyMy0xLjY5MjlsLTUuMDk4LTEuMDQ1NmMtLjc5Ny0uMTg5Mi0xLjQzNC0uNTE3OC0xLjkwMi0uOTk1OC0uNDY5LS40NzgtLjcwOC0xLjA3NTUtLjcwOC0xLjc4MjUgMC0uNjQ3My4xNy0xLjIwNS41MTgtMS42ODMuMzM5LS40NzguODI3LS44NDY0IDEuNDQ0LTEuMTE1My42MTgtLjI2ODkgMS4zMzUtLjM5ODMgMi4xNTEtLjM5ODMuODE3IDAgMS41NTQuMTM5NCAyLjE4MS40MTgyLjYyNy4yNzg4IDEuMTE1LjY2NzIgMS40NjQgMS4xNzUxcy41MjggMS4wNzU1LjUyOCAxLjcyMjhoNi42NDJjLS4wNC0xLjc0MjctLjUyOC0zLjI4NjMtMS40NDQtNC42MjA3LS45MTYtMS4zNDQzLTIuMjAxLTIuMzg5OS0zLjgzNC0zLjE0NjgtMS42MzMtLjc1NjgtMy41MDUtMS4xMzUyLTUuNTk3LTEuMTM1Mi0yLjA5MSAwLTMuOTQzLjM4ODQtNS41NjYgMS4xNzUxLTEuNjIzLjc4NjctMi44OTggMS44NzIxLTMuODA0IDMuMjY2My0uOTA2IDEuMzk0MS0xLjM2NCAyLjk3NzUtMS4zNjQgNC43NiAwIDEuNDQ0LjI4OCAyLjc0ODUuODc2IDMuOTAzNi41ODcgMS4xNjUyIDEuNDE0IDIuMTMxMSAyLjQ3OSAyLjg5NzkgMS4wNzYuNzY2OCAyLjMxMSAxLjMwNDUgMy43MjUgMS42MDMzbDUuMzk3IDEuMTE1M2MuODg2LjIwOTEgMS41ODQuNTk3NSAyLjEwMSAxLjE1NTEuNTE4LjU1NzcuNzY3IDEuMjQ0OC43NjcgMi4wODEzIDAgLjY2NzItLjE4OSAxLjI3NDctLjU2NyAxLjgwMjUtLjM3OS41Mjc3LS45MDcuOTM2LTEuNTg0IDEuMjI0OC0uNjc3LjI4ODgtMS40NzQuNDI4Mi0yLjM5LjQyODItLjkxNiAwLTEuNzgyLS4xNTkzLTIuNTI5LS40NzgtLjc0Ny0uMzE4Ni0xLjMyNS0uNzc2Ny0xLjczMy0xLjM3NDItLjQxOC0uNTg3NS0uNjE3LTEuMjc0Ny0uNjE3LTIuMDQxNGgtNi42NDJjLjAyOSAxLjg3MjEuNTI3IDMuNTE1MiAxLjUxMyA0Ljk0OTIuOTc2IDEuNDI0IDIuMzIgMi41Mzk0IDQuMDMzIDMuMzM2IDEuNzEzLjc5NjcgMy42NzUgMS4xOTUgNS44ODYgMS4xOTUgMi4yMSAwIDQuMjAyLS40MDgzIDUuOTE1LTEuMjI0OSAxLjcyMy0uODE2NSAzLjA1Ny0xLjk0MTggNC4wMjMtMy4zNzU4Ljk2Ni0xLjQzNCAxLjQ0NC0zLjA1NzIgMS40NDQtNC44Njk2IDAtMS40ODM4LS4zMjktMi44NDgtLjk3Ni00LjEwMjhsLjAyLjAxWiIvPgogIDxwYXRoIGZpbGw9IiNGQzgwMUQiIGQ9Im04IDE2LTQuMzQgNC4zNEMxLjMyIDIyLjY4IDAgMjUuODYgMCAyOS4xOFY1OWMwIDIuNzYgMi4yNCA1IDUgNWgyOS44MmMzLjMyIDAgNi40OS0xLjMyIDguODQtMy42Nkw0OCA1NnoiLz4KICA8cGF0aCBmaWxsPSIjRjAwMUEwIiBkPSJNMjAuMzQgMy42NiA4IDE2bDQwIDQwIDEyLjM0LTEyLjM0YzIuMzQtMi4zNCAzLjY2LTUuNTIgMy42Ni04Ljg0VjVjMC0yLjc2LTIuMjQtNS01LTVIMjkuMThjLTMuMzIgMC02LjQ5IDEuMzItOC44NCAzLjY2Ii8+CiAgPHBhdGggZmlsbD0iIzAwMCIgZD0iTTQ4IDE2SDh2NDBoNDB6Ii8+CiAgPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTMwIDQ3SDEzdjRoMTd6Ii8+Cjwvc3ZnPgo="></a><p class="edition">PROJEKAT ZA BOOTHBAIT<br>30 SEKUNDI · 2 IGRAČA</p></div>
+      </header>
+
+      <section class="scoreboard" aria-label="Rezultat i vreme">
+        <div class="player-score">
+          <span class="shape-mark" aria-hidden="true"></span>
+          <span class="player-info">
+            <span class="player-name">IGRAČ 1</span>
+            <span class="player-controls">WASD · E = KLON</span>
+          </span>
+          <span class="score" id="score-left">0</span>
+        </div>
+        <div class="clock">
+          <span class="clock-label">VREME</span>
+          <span class="clock-value" id="clock">00:30</span>
+        </div>
+        <div class="player-score right">
+          <span class="score" id="score-right">0</span>
+          <span class="player-info">
+            <span class="player-name">IGRAČ 2</span>
+            <span class="player-controls">STRELICE · ENTER = KLON</span>
+          </span>
+          <span class="shape-mark" aria-hidden="true"></span>
+        </div>
+      </section>
+
+      <div class="stage" id="stage">
+        <canvas id="arena" aria-label="Arkadna arena za dva igrača. Igrač jedan je koralni krug, igrač dva je kobaltni romb. Skupljaju se ikone JetBrains proizvoda."></canvas>
+        <div class="phase-layer" id="phase-layer">
+          <div class="phase-card">
+            <section class="lucky-home" id="lucky-home">
+              <img class="lucky-mascot" alt="Kodee" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPCEtLSBHZW5lcmF0b3I6IEFkb2JlIElsbHVzdHJhdG9yIDI3LjMuMSwgU1ZHIEV4cG9ydCBQbHVnLUluIC4gU1ZHIFZlcnNpb246IDYuMDAgQnVpbGQgMCkgIC0tPgo8c3ZnIHZlcnNpb249IjEuMSIgaWQ9IkxheWVyXzEiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIHg9IjBweCIgeT0iMHB4IgoJIHZpZXdCb3g9IjAgMCAxNTAgMTUwIiBzdHlsZT0iZW5hYmxlLWJhY2tncm91bmQ6bmV3IDAgMCAxNTAgMTUwOyIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+CjxzdHlsZSB0eXBlPSJ0ZXh0L2NzcyI+Cgkuc3Qwe2ZpbGw6IzdGNTJGRjt9Cgkuc3Qxe2ZpbGw6I0ZGRkZGRjt9Cgkuc3Qye2ZpbGw6I0ZFMjg1Nzt9Cjwvc3R5bGU+CjxnPgoJPGc+CgkJPGc+CgkJCTxwYXRoIGNsYXNzPSJzdDAiIGQ9Ik0xMDguNCw3MC4yYy0yLjEsMC00LTEuNC00LjUtMy42Yy0wLjYtMi41LDEtNSwzLjQtNS41YzAuMy0wLjEsMTYtMy45LDI0LjMtMTIuNmM4LjEtOC42LDguMi0yMi4yLDguMi0yMi4zCgkJCQljMC0yLjUsMi4xLTQuNiw0LjYtNC42YzAsMCwwLDAsMCwwYzIuNSwwLDQuNiwyLDQuNiw0LjZjMCwwLjcsMCwxNy40LTEwLjgsMjguN2MtMTAuMiwxMC43LTI4LjEsMTUtMjguOCwxNS4yCgkJCQlDMTA5LjEsNzAuMiwxMDguNyw3MC4yLDEwOC40LDcwLjJ6Ii8+CgkJPC9nPgoJCTxnPgoJCQk8cGF0aCBjbGFzcz0ic3QwIiBkPSJNNS42LDExMC40Yy0wLjMsMC0wLjUsMC0wLjgtMC4xYy0yLjUtMC40LTQuMi0yLjgtMy44LTUuM2MwLjEtMC40LDEuOS0xMSw5LjYtMjIuMwoJCQkJYzguNC0xMi4zLDIwLTIwLjksMjAuNS0yMS4zYzIuMS0xLjUsNC45LTEuMSw2LjQsMWMxLjUsMi4xLDEuMSw0LjktMSw2LjRjLTAuMSwwLjEtMTAuOSw4LTE4LjMsMTljLTYuNSw5LjYtOC4xLDE4LjYtOC4xLDE4LjcKCQkJCUM5LjcsMTA4LjgsNy44LDExMC40LDUuNiwxMTAuNHoiLz4KCQk8L2c+CgkJPGc+CgkJCTxwYXRoIGNsYXNzPSJzdDAiIGQ9Ik0zOSw4OS44bDY4LjItNC44YzUuMy0wLjQsOS4zLTUsOS0xMC4zbC0zLjgtNTRjLTAuNi04LjYtMTAuOC0xMi45LTE3LjQtNy4yTDcxLjcsMzMuOQoJCQkJYy0xLjMsMS4xLTMuMiwxLjMtNC43LDAuM2wtMjUuOS0xN2MtNy4zLTQuNy0xNi44LDAuOS0xNi4yLDkuNmwzLjgsNTMuOUMyOS4xLDg2LjEsMzMuNyw5MC4xLDM5LDg5Ljh6Ii8+CgkJPC9nPgoJCTxnPgoJCQk8Zz4KCQkJCTxwYXRoIGNsYXNzPSJzdDAiIGQ9Ik01Mi41LDEzOS4xaC04LjdjLTIuNSwwLTQuNi0yLjEtNC42LTQuNnMyLjEtNC42LDQuNi00LjZoNS4xbDExLjUtNDUuNmMwLjYtMi41LDMuMS00LDUuNi0zLjMKCQkJCQljMi41LDAuNiw0LDMuMSwzLjMsNS42TDU3LDEzNS42QzU2LjUsMTM3LjYsNTQuNiwxMzkuMSw1Mi41LDEzOS4xeiIvPgoJCQk8L2c+CgkJCTxnPgoJCQkJPHBhdGggY2xhc3M9InN0MCIgZD0iTTk3LjIsMTM5LjFoLTguN2MtMi4xLDAtNC0xLjQtNC41LTMuNUw3MS43LDg2LjVjLTAuNi0yLjUsMC45LTUsMy4zLTUuNmMyLjUtMC42LDUsMC45LDUuNiwzLjNsMTEuNSw0NS42CgkJCQkJaDUuMWMyLjUsMCw0LjYsMi4xLDQuNiw0LjZTOTkuOCwxMzkuMSw5Ny4yLDEzOS4xeiIvPgoJCQk8L2c+CgkJPC9nPgoJCTxnPgoJCQk8Zz4KCQkJCTxnPgoJCQkJCTxwYXRoIGQ9Ik0xMDUuNiw4MC4zbC02NS43LDQuNmMtMy4zLDAuMi02LjItMi4zLTYuNS01LjZsLTIuMS0zMC43Yy0wLjItMy4zLDIuMy02LjIsNS42LTYuNWw2NS43LTQuNmMzLjMtMC4yLDYuMiwyLjMsNi41LDUuNgoJCQkJCQlsMi4xLDMwLjdDMTExLjUsNzcuMSwxMDksODAsMTA1LjYsODAuM3oiLz4KCQkJCTwvZz4KCQkJPC9nPgoJCQk8Zz4KCQkJCTxnPgoJCQkJCTxwYXRoIGNsYXNzPSJzdDEiIGQ9Ik01NS40LDUxLjljNC41LDAsOC4yLDMuNSw4LjUsOGMwLjIsMi4zLTAuNiw0LjUtMi4xLDYuMnMtMy42LDIuOC01LjksMi45Yy0wLjIsMC0wLjQsMC0wLjYsMAoJCQkJCQljLTQuNSwwLTguMi0zLjUtOC41LThjLTAuMi0yLjMsMC42LTQuNSwyLjEtNi4yYzEuNS0xLjcsMy42LTIuOCw1LjktMi45QzU1LDUxLjksNTUuMiw1MS45LDU1LjQsNTEuOSBNNTUuNCw0Ny4xCgkJCQkJCWMtMC4zLDAtMC42LDAtMC45LDBjLTcuNCwwLjUtMTMsNi45LTEyLjQsMTQuM2MwLjUsNy4xLDYuNCwxMi41LDEzLjQsMTIuNWMwLjMsMCwwLjYsMCwwLjksMGM3LjQtMC41LDEzLTYuOSwxMi40LTE0LjMKCQkJCQkJQzY4LjMsNTIuNSw2Mi40LDQ3LjEsNTUuNCw0Ny4xTDU1LjQsNDcuMXoiLz4KCQkJCTwvZz4KCQkJCTxnPgoJCQkJCTxwYXRoIGNsYXNzPSJzdDEiIGQ9Ik04Ni45LDQ5LjhjNC41LDAsOC4yLDMuNSw4LjUsOGMwLjIsMi4zLTAuNiw0LjUtMi4xLDYuMnMtMy42LDIuOC01LjksMi45Yy0wLjIsMC0wLjQsMC0wLjYsMAoJCQkJCQljLTQuNSwwLTguMi0zLjUtOC41LThjLTAuMi0yLjMsMC42LTQuNSwyLjEtNi4yYzEuNS0xLjcsMy42LTIuOCw1LjktMi45Qzg2LjUsNDkuOCw4Ni43LDQ5LjgsODYuOSw0OS44IE04Ni45LDQ0LjkKCQkJCQkJYy0wLjMsMC0wLjYsMC0wLjksMGMtNy40LDAuNS0xMyw2LjktMTIuNCwxNC4zYzAuNSw3LjEsNi40LDEyLjUsMTMuNCwxMi41YzAuMywwLDAuNiwwLDAuOSwwYzcuNC0wLjUsMTMtNi45LDEyLjQtMTQuMwoJCQkJCQlDOTkuOCw1MC40LDkzLjksNDQuOSw4Ni45LDQ0LjlMODYuOSw0NC45eiIvPgoJCQkJPC9nPgoJCQk8L2c+CgkJCTxnPgoJCQkJPGc+CgkJCQkJPGc+CgkJCQkJCTxwYXRoIGNsYXNzPSJzdDEiIGQ9Ik02Ni40LDc0LjljMS45LDAuNyw0LDAuOSw1LjksMC43YzItMC4yLDQtMC43LDUuOC0xLjdjMS4xLTAuNywwLjEtMi40LTEtMS43Yy0yLjksMS44LTcuMSwyLjEtMTAuMiwwLjgKCQkJCQkJCWMtMC41LTAuMi0xLjEsMC4yLTEuMiwwLjdDNjUuNSw3NC4yLDY1LjksNzQuNyw2Ni40LDc0LjlMNjYuNCw3NC45eiIvPgoJCQkJCTwvZz4KCQkJCTwvZz4KCQkJPC9nPgoJCTwvZz4KCTwvZz4KPC9nPgo8L3N2Zz4K">
+              <h2 class="lucky-wordmark">Lucky Kodee</h2>
+              <p class="lucky-subtitle">Kloniraj se. Pokupi moć.</p>
+              <a class="lucky-attribution" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Kodee by JetBrains s.r.o. · CC BY 4.0</a>
+            </section>
+            <h2 class="phase-title" id="phase-title" hidden></h2>
+            <p class="phase-copy" id="phase-copy">Vidi gde stiže JetBrains ikona. Ostavi klona. Odjuri po drugu.</p>
+            <button class="start-button" id="start-button" type="button">IGRAJ · SPACE</button>
+            <button class="start-button" id="final-button" type="button" hidden>OTVORI FINALE</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="power-board" aria-label="Moći igrača">
+        <p id="power-left">Igrač 1 · Pokupi ikonu</p><p id="power-right">Igrač 2 · Pokupi ikonu</p>
+      </div>
+      <section id="lucky-final" class="lucky-final" aria-labelledby="lucky-final-title" hidden>
+        <h2 id="lucky-final-title" tabindex="-1">Kodee finale</h2>
+        <p id="sticker-count" role="status"></p>
+        <div id="puzzle-root"></div>
+        <section class="lucky-quiz" aria-labelledby="quiz-title">
+          <h3 id="quiz-title">Jedno pitanje za bonus stiker</h3>
+          <p id="quiz-question"></p>
+          <button id="quiz-yes" type="button">DA</button>
+          <button id="quiz-no" type="button">NE</button>
+          <p id="quiz-result" role="status"></p>
+        </section>
+        <button id="redeem" type="button">Potvrdi predaju stikera</button>
+      </section>
+      <div class="below" id="controls-note">
+        <div class="controls" aria-label="Kontrole igre">
+          <div class="control-group left"><span class="control-label">IGRAČ 1</span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>E</kbd></div>
+          <div class="control-group right"><span class="control-label">IGRAČ 2</span><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd><kbd>ENTER</kbd></div>
+        </div>
+        <p class="rule"><strong>Klon</strong> skuplja u svom krugu 4 s · ponovo spreman za 6 s</p>
+        <p class="rule"><strong>Isprekidan krug = ikona stiže.</strong> Ko je prvi pokupi, dobija +1.</p>
+      </div>
+      
+      <section class="tool-strip" id="tool-strip" aria-labelledby="tool-title" hidden>
+        <h2 id="tool-title">Probaj potez i u IDE-u</h2>
+        <div class="tools">
+          <a href="https://www.jetbrains.com/webstorm/" target="_blank" rel="noopener"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8cGF0aCBmaWxsPSIjMDFDNEY0IiBkPSJNNTQuMTA5NCA1LjgxODRjMi4yNDkyIDAgNC4wNzIyIDEuODIzIDQuMDcyMiA0LjA3MjJ2MTMuODc2YTQuMDc1IDQuMDc1IDAgMCAxLS45ODA0IDIuNjUwNGwtNy42Nzk3IDguNDg5MiAxMC40MDUzLS4wMDE5YzIuMjQ5NS0uMDAwMyA0LjA3MyAxLjgyMjcgNC4wNzMyIDQuMDcyM3YxNS42NzM4Yy0uMDAwMiAyLjAyNjctMS40ODk4IDMuNzQ0Mi0zLjQ5NjEgNC4wMzEyTDIzLjU1OTYgNjMuOTU5YTQuMiA0LjIgMCAwIDEtLjU3NjIuMDQxSDkuODkwNmE0LjA2IDQuMDYgMCAwIDEtMS43NzM0LS40MDYyIDQgNCAwIDAgMS0uMjEyOS0uMTEyNGMtMS4yNDQyLS42OTY5LTIuMDg2LTIuMDI3MS0yLjA4Ni0zLjU1NDZ2LTExLjg3NWE0LjA4IDQuMDggMCAwIDEgLjIxNDktMS4zMDE4Yy4zODg2LTIuMDYwMSAxLjI3OTItMi44OTg5IDIuNDU2LTMuMzIzMkwzOS41MDg5IDcuMjQwMmE0LjA3NCA0LjA3NCAwIDAgMSAzLjA5MTgtMS40MjE4eiIvPgogIDxwYXRoIGZpbGw9IiMwMDdERkUiIGQ9Im00OS41MDg4IDE1Ljk5MjIgMTMuODA1NyAyMC4zOTExYy40NDY4LjY2OTcuNjg1NSAxLjU2My42ODU1IDIuMzY3N3YxNS41YzAgMi4yNDkyLS43NTAxIDQtMy4yNSA0LjVMNTAgNjAuMjUxYy00IC40OTk5LTYuNzUwMi0xLjAwMDEtMTAuMDQxNS0yLjM5NzVsLTIyLjYxNzctOS42OTMzeiIvPgogIDxwYXRoIGZpbGw9IiNGMEVCMTkiIGQ9Ik0wIDQuMDcyOEMwIDEuODIzNCAxLjgyMzQgMCA0LjA3MjggMGwzMi40NTExLjAwMTVjMS4zNjA5IDAgMi42MzIuNjc5OCAzLjM4NzIgMS44MTJsOC4xNjcgMTIuMDYzNS0zMy43MDY1IDMzLjAwOTItMTEuOTAzMy01LjEwMkE0LjA3MyA0LjA3MyAwIDAgMSAwIDM4LjA0MXoiLz4KICA8cGF0aCBmaWxsPSIjMDAwIiBkPSJNNTIgMTJIMTJ2NDBoNDB6Ii8+CiAgPHBhdGggZmlsbD0iI2ZmZiIgZD0ibTIxLjIzNzcgMjcuOTYxLTIuNDIyNC0xMC45NTMyaC0zLjAzMjFsMy42MjI0IDE1LjAwNDRoMy4zMjI2bDIuNTYxMy0xMC44OTk4IDIuNTI5MiAxMC44OTk4aDMuMzMzbDMuNjQ0MS0xNS4wMDQ0aC0yLjk2ODlMMjkuNDc5NyAyNy45NjFsLTIuNzAwOC0xMC45NTMyaC0yLjk1ODF6bTE2Ljk4NDcgMy43MTk0Yy44NDI5LjM5MjcgMS44MDc0LjU4OTYgMi44OTM3LjU4OTZzMi4wNTE1LS4xOTk4IDIuODk0NC0uNjAwNWMuODQyOC0uNDAwOCAxLjQ5NjgtLjk1MDMgMS45NjEzLTEuNjUwNy40NzE0LS43MDc0LjcwNzMtMS41MDQ5LjcwNzMtMi4zOTAzcTAtMS4wODMyLS40ODIyLTEuOTkzNC0uNDgyMy0uOTIyNC0xLjM1MDUtMS41NDM0Yy0uNTcxOC0uNDIyLTEuMjI1Mi0uNzA3My0xLjk2MTMtLjg1NzJsLTIuNTUxLS41NTc1cS0uNjk2Ni0uMTcwNS0xLjEwNDEtLjU3ODctLjM5NjgtLjQwODItLjM5NjctMS4wMjg5YzAtLjM2NC4wOTY1LS42ODE1LjI4OTQtLjk1MzcuMTkyOS0uMjc4NS40NjEtLjQ5MzIuODAzOC0uNjQzLjM0OTctLjE1NjguNzUzOS0uMjM2IDEuMjEwOS0uMjM2cy44NjA3LjA4MTUgMS4yMTA5LjI0NjNxLjUzNTYuMjM1LjgyNTEuNjc1MmMuMTkyOS4yODU0LjI4OTMuNjEwOS4yODkzLjk3NTVoMi45MjU5Yy0uMDA3NC0uODU3Mi0uMjM2LTEuNjE0LS42ODYxLTIuMjcyLS40NDMyLS42NjQ4LTEuMDY0NS0xLjE4MzMtMS44NjQ5LTEuNTU0Mi0uODAwMy0uMzcxNS0xLjcyNTMtLjU1NzUtMi43MzI5LS41NTc1cS0xLjUxMTYgMC0yLjcwMDkuNTc4OGMtLjc5MjkuMzc4OS0xLjQxMDcuOTEwNi0xLjg1MzkgMS41OTY3LS40NDI3LjY3OTItLjY2NDMgMS40NDY5LS42NjQzIDIuMzA0MSAwIC43MDczLjE0NjQgMS4zNDQxLjQzOTIgMS45MDc5LjI5MzQuNTY0NC43MDM5IDEuMDM5OCAxLjIzMjcgMS40MjU2cS43OTMzLjU2ODYgMS44NjQ5LjgwMzhsMi42NDc0LjU4OTdjLjUwNzYuMTIyMy45MDM3LjMzOTMgMS4xODk3LjY1NHEuNDM5Mi40NzIuNDM5MiAxLjE4OTYtLjAwMDIuNTc4Ni0uMzIxNSAxLjAyODljLS4yMDczLjMwMDMtLjUwMzYuNTM1Ny0uODg5NC43MDc0LS4zNzg5LjE2NDgtLjgwMDQuMjQ2My0xLjMyOTIuMjQ2M3MtLjk5NjctLjA5MjUtMS40MDM4LS4yNzg1cS0uNjEwNy0uMjc5LS45NTM3LS43NzE2Yy0uMjI4NS0uMzI3OS0uMzQyNy0uNzExNC0uMzQyNy0xLjE0NjZoLTIuOTM2OHEuMDIxNSAxLjM4MjQuNzI4NiAyLjQ0MzZjLjQ3ODguNzA3MyAxLjEzNjIgMS4yNTc5IDEuOTcyMiAxLjY1MDdNMTYuOTkzMiA0NGgxNnYzaC0xNnoiLz4KPC9zdmc+Cg==">
+            <span><strong>WebStorm</strong><small><b>Ctrl+D</b> / <b>⌘D</b> duplira liniju ili selekciju. Ovde klon praviš sa E ili Enter.</small></span>
+          </a>
+          <a href="https://www.jetbrains.com/air/" target="_blank" rel="noopener"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYSIgeDE9IjMyIiB4Mj0iMzIiIHkxPSI2My40ODM3IiB5Mj0iLjE2ODc1MiIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjMDBERkUzIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjI0IiBzdG9wLWNvbG9yPSIjMUU2Mjk2Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjYxIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJiIiB4MT0iMzMuOTU3NyIgeDI9IjMzLjk1NzciIHkxPSI1Ny45OTM4IiB5Mj0iMTYuMjI4OCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjQThFNUU3Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2ZmZiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYyIgeDE9IjMzLjk1NzciIHgyPSIzMy45NTc3IiB5MT0iNTcuOTkzOCIgeTI9IjE2LjIyODgiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iI0E4RTVFNyIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZmYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImQiIHgxPSIzMy45NTc3IiB4Mj0iMzMuOTU3NyIgeTE9IjU3Ljk5MzgiIHkyPSIxNi4yMjg4IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIHN0b3AtY29sb3I9IiNBOEU1RTciLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmZmIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cGF0aCBmaWxsPSJ1cmwoI2EpIiBkPSJNMTQuNTUwNiAwSDQ5LjQ0OTRBMTQuNTUwNiAxNC41NTA2IDAgMCAxIDY0IDE0LjU1MDZWNDkuNDQ5NEExNC41NTA2IDE0LjU1MDYgMCAwIDEgNDkuNDQ5NCA2NEgxNC41NTA2QTE0LjU1MDYgMTQuNTUwNiAwIDAgMSAwIDQ5LjQ0OTRWMTQuNTUwNkExNC41NTA2IDE0LjU1MDYgMCAwIDEgMTQuNTUwNiAwWiIvPgogIDxwYXRoIGZpbGw9InVybCgjYikiIGQ9Ik00NC42NTE0IDE5Ljk4MzJjLjg1NSAwIDEuNjI3Ni4yMTUgMi4zMTY0LjY0MjUuNjg3NS40Mjc1IDEuMjQ4My45ODYxIDEuNjc1OCAxLjY3NDguNDI4NS42ODg3LjY0MTYgMS40NjE2LjY0MTYgMi4zMTY0LS4wMDAxLjg1NDctLjIxNDQgMS42MjgyLS42NDE2IDIuMzE1NS0uMzM2Mi41NDExLS43NTI5IDEuMDAwMi0xLjI0OTEgMS4zNzg5LjM3MjUuMzMuNjkxOS43MTMuOTYxOSAxLjE0NTUuNDI4OC42ODg3LjY0MjYgMS40NjE0LjY0MjYgMi4zMTY0LS4wMDAxLjg1NDgtLjIxNTIgMS42MjY4LS42NDI2IDIuMzE1NC0uMjYxMi40Mi0uNTcxMi43OTE4LS45Mjg3IDEuMTE0My40ODEzLjM3NjIuODg4NC44MjYgMS4yMTU5IDEuMzUzNS40Mjg2LjY5LjY0MTYgMS40NjE1LjY0MTYgMi4zMTY0LS4wMDAxLjg1MjctLjIxMzUgMS42MjMyLS42Mzg3IDIuMzEwNXYtLjAwMjljLS4zMzYyLjU0MTItLjc1MzggMS4wMDAyLTEuMjUgMS4zNzg5LjM3MjUuMzMuNjkyOS43MTIxLjk2MjkgMS4xNDQ2LjQyODcuNjkuNjQyNiAxLjQ2MTQuNjQyNiAyLjMxNjQgMCAuODU1LS4yMTUxIDEuNjI3Ni0uNjQyNiAyLjMxNjQtLjQyNzUuNjg5OS0uOTg2MiAxLjI0NzMtMS42NzQ4IDEuNjc0OC0uNjg4OC40Mjg3LTEuNDYxNS42NDI1LTIuMzE2NC42NDI2LS44NTUgMC0xLjYyNzctLjIxNTEtMi4zMTY0LS42NDI2LS40MjEzLS4yNjEzLS43OTM1LS41NzI3LTEuMTE3Mi0uOTMyNi0uMzE3NS4zNDc1LS42ODE4LjY1MDItMS4wOTE4LjkwNTItLjY4ODcuNDI4Ny0xLjQ2MTUuNjQyNi0yLjMxNjQuNjQyNi0uODU0Ny0uMDAwMS0xLjYyNjktLjIxNTMtMi4zMTU1LS42NDI2LS41NDEyLS4zMzUtLjk5ODktLjc1MjctMS4zNzg5LTEuMjQ5LS4zODM3LjUwODgtLjg0OTEuOTM2MS0xLjQwMDQgMS4yNzc0LS42ODg3LjQyODctMS40NjE0LjY0MjUtMi4zMTY0LjY0MjUtLjg1NDcgMC0xLjYyNjgtLjIxNTItMi4zMTU0LS42NDI1LS40MjEyLS4yNjEzLS43OTQ0LS41NzI3LTEuMTE4Mi0uOTMyNy0uMzE3NC4zNDc1LS42ODA5LjY1MDMtMS4wOTA4LjkwNTMtLjY4ODcuNDI4Ny0xLjQ2MTQuNjQyNi0yLjMxNjQuNjQyNi0uODU1IDAtMS42Mjc2LS4yMTUxLTIuMzE2NC0uNjQyNi0uNjg5OS0uNDI3NS0xLjI0NzMtLjk4NjEtMS42NzQ4LTEuNjc0OC0uNDI4Ny0uNjg3NS0uNjQyNi0xLjQ2MTQtLjY0MjYtMi4zMTY0IDAtLjg1NS4yMTUxLTEuNjI3Ny42NDI2LTIuMzE2NC40Mjc1LS42ODc0Ljk4NjEtMS4yNDc0IDEuNjc0OC0xLjY3NDguNjg3NS0uNDI4OCAxLjQ2MTQtLjY0MjYgMi4zMTY0LS42NDI2Ljg1NSAwIDEuNjI3Ny4yMTUxIDIuMzE2NC42NDI2LjQyMTEuMjYyNC43OTM1LjU3MzcgMS4xMTcyLjkzMzYuMzE3NS0uMzQ3NS42ODA2LS42NDkzIDEuMDkxOC0uOTA0My42ODc0LS40Mjg3IDEuNDYwNi0uNjQyNSAyLjMxNTQtLjY0MjYuODU1IDAgMS42Mjc3LjIxNTEgMi4zMTY0LjY0MjYuNTQuMzM2Mi45OTkuNzUzOCAxLjM3ODkgMS4yNS4zODI1LS41MDg4Ljg0OTItLjkzNzEgMS40MDA0LTEuMjc4My42ODczLS40Mjg1IDEuNDYwOC0uNjQyNSAyLjMxNTUtLjY0MjYuODU0OCAwIDEuNjI3Ny4yMTUyIDIuMzE2NC42NDI2LjQyMTIuMjYyNS43OTQ0LjU3NDUgMS4xMTgxLjkzNDUuMjAyNS0uMjIxMi40MjMxLS40MjQ2LjY2MzEtLjYwODQtLjM3MjMtLjMyOTgtLjY5Mi0uNzExLS45NjE5LTEuMTQ0NS0uNDI4Ny0uNjg3NS0uNjQyNi0xLjQ2MTQtLjY0MjYtMi4zMTY0IDAtLjg1NS4yMTUxLTEuNjI3Ny42NDI2LTIuMzE2NC4yNjEyLS40MTk5LjU3MTMtLjc5MDkuOTI4Ny0xLjExMzMtLjIzODctLjE4NS0uNDU4Mi0uMzg4OC0uNjU4Mi0uNjExMy0uMzE3NC4zNDc0LS42ODA5LjY1MDMtMS4wOTA4LjkwNTMtLjY4ODcuNDI4Ni0xLjQ2MTUuNjQyNS0yLjMxNjQuNjQyNS0uODU0OSAwLTEuNjI3Ny0uMjE1MS0yLjMxNjQtLjY0MjUtLjU0MTEtLjMzNS0uOTk4LS43NTMtMS4zNzc5LTEuMjQ5MS0uMzgzOC41MDg4LS44NDkyLjkzNjEtMS40MDA0IDEuMjc3NC0uNjg4OC40Mjg3LTEuNDYxNC42NDI2LTIuMzE2NC42NDI2LS44NTUtLjAwMDEtMS42Mjc3LS4yMTUxLTIuMzE2NC0uNjQyNi0uNDIxMi0uMjYxMy0uNzkzNS0uNTcyNy0xLjExNzItLjkzMjYtLjMxNzUuMzQ3NS0uNjgxOC42NTAyLTEuMDkxOC45MDUyLS42ODg2LjQyODYtMS40NjA4LjY0MjUtMi4zMTU1LjY0MjYtLjg1NDkgMC0xLjYyNzctLjIxNTItMi4zMTY0LS42NDI2LS42ODk4LS40Mjc0LTEuMjQ3My0uOTg2Mi0xLjY3NDgtMS42NzQ4LS40Mjg3LS42ODc0LS42NDI1LTEuNDYxNC0uNjQyNi0yLjMxNjQgMC0uODU1LjIxNTEtMS42Mjc2LjY0MjYtMi4zMTY0LjQyNzUtLjY4NzQuOTg2MS0xLjI0NzMgMS42NzQ4LTEuNjc0OC42ODc1LS40Mjg3IDEuNDYxNS0uNjQyNiAyLjMxNjQtLjY0MjYuODU0OC4wMDAxIDEuNjI2OS4yMTUzIDIuMzE1NS42NDI2LjQyMTIuMjYyNS43OTQ0LjU3MzYgMS4xMTgxLjkzMzYuMzE3NS0uMzQ3NC42Nzk3LS42NTAzIDEuMDkwOS0uOTA1My42ODc0LS40Mjg3IDEuNDYxNC0uNjQyNSAyLjMxNjQtLjY0MjUuODU0OSAwIDEuNjI3Ni4yMTUgMi4zMTY0LjY0MjUuNTQuMzM2My45OTg5Ljc1MzggMS4zNzg5IDEuMjUuMzgyNC0uNTA4NS44NDgzLS45MzYxIDEuMzk5NC0xLjI3NzMuNjg3NC0uNDI4NyAxLjQ2MTUtLjY0MjYgMi4zMTY0LS42NDI2Ljg1NSAwIDEuNjI3Ny4yMTUxIDIuMzE2NC42NDI2LjQyMTEuMjYyNC43OTM1LjU3MzcgMS4xMTcyLjkzMzYuMjAyNS0uMjIyNS40MjQxLS40MjQ3LjY2NC0uNjA4NC0uMzcyNS0uMzMtLjY5MjgtLjcxMTgtLjk2MjgtMS4xNDU1LS40Mjg1LS42ODg1LS42NDE2LTEuNDYwOC0uNjQxNi0yLjMxNTUgMC0uODU0OC4yMTQyLTEuNjI3Ny42NDE2LTIuMzE2NC40Mjc1LS42ODc1Ljk4Ny0xLjI0NzMgMS42NzU3LTEuNjc0OC42ODc0LS40Mjg2IDEuNDYwNy0uNjQyNSAyLjMxNTUtLjY0MjVaIi8+CiAgPHBhdGggZmlsbD0idXJsKCNjKSIgZD0iTTE2LjEzNzcgMzQuMjM5Yy44NTUgMCAxLjYyNzcuMjE1MSAyLjMxNjQuNjQyNi42ODc0LjQyNzUgMS4yNDc0Ljk4NjEgMS42NzQ4IDEuNjc0OC40Mjg4LjY5LjY0MjYgMS40NjE0LjY0MjYgMi4zMTY0IDAgLjg1NS0uMjE1MSAxLjYyNzctLjY0MjYgMi4zMTY0LS40Mjc1LjY4OTktLjk4NjIgMS4yNDc0LTEuNjc0OCAxLjY3NDgtLjY4ODcuNDI4OC0xLjQ2MTQuNjQyNi0yLjMxNjQuNjQyNi0uODU1IDAtMS42Mjc3LS4yMTUxLTIuMzE2NC0uNjQyNi0uNjg5OS0uNDI3NC0xLjI0NzMtLjk4NjItMS42NzQ4LTEuNjc0OC0uNDI4Ny0uNjg3NS0uNjQyNi0xLjQ2MTQtLjY0MjYtMi4zMTY0IDAtLjg1NS4yMTUxLTEuNjI3Ny42NDI2LTIuMzE2NC40Mjc0LS42ODc0Ljk4NjEtMS4yNDczIDEuNjc0OC0xLjY3NDguNjg3NS0uNDI4OCAxLjQ2MTQtLjY0MjYgMi4zMTY0LS42NDI2WiIvPgogIDxwYXRoIGZpbGw9InVybCgjZCkiIGQ9Ik0yMy4yNjY2IDEyLjg1MTNjLjg1NSAwIDEuNjI3Ny4yMTUxIDIuMzE2NC42NDI2LjQyMTEuMjYyNC43OTM1LjU3MzcgMS4xMTcyLjkzMzYuMzE3NS0uMzQ3NS42ODA2LS42NDkzIDEuMDkxOC0uOTA0My42ODc0LS40Mjg2IDEuNDYwNi0uNjQyNSAyLjMxNTQtLjY0MjYuODU1IDAgMS42Mjc3LjIxNTEgMi4zMTY0LjY0MjYuNTQuMzM2Mi45OTg5Ljc1MzcgMS4zNzg5IDEuMjUuMzgyNS0uNTA4OC44NDkyLS45MzcxIDEuNDAwNC0xLjI3ODMuNjg3NC0uNDI4NiAxLjQ2MTYtLjY0MTYgMi4zMTY0LS42NDE2Ljg1NDcgMCAxLjYyNy4yMTQzIDIuMzE1NS42NDE2LjY4NzUuNDI3NSAxLjI0ODIuOTg3IDEuNjc1NyAxLjY3NTguNDI4NS42ODg1LjY0MTYgMS40NjA4LjY0MTYgMi4zMTU0IDAgLjg1NDgtLjIxNDIgMS42Mjc3LS42NDE2IDIuMzE2NC0uNDI3NS42OS0uOTg3IDEuMjQ4My0xLjY3NTcgMS42NzU4LS42ODg1LjQyODUtMS40NjA4LjY0MTUtMi4zMTU1LjY0MTYtLjg1NDggMC0xLjYyNzctLjIxNDMtMi4zMTY0LS42NDE2LS41NDEyLS4zMzUtLjk5ODktLjc1MjktMS4zNzg5LTEuMjQ5MS0uMzgzNy41MDg4LS44NDkxLjkzNjItMS40MDA0IDEuMjc3NC0uNjg4Ny40Mjg3LTEuNDYxNS42NDI2LTIuMzE2NC42NDI2LS44NTQ3LS4wMDAxLTEuNjI2OC0uMjE1My0yLjMxNTQtLjY0MjYtLjQyMTMtLjI2MTMtLjc5NDQtLjU3MjYtMS4xMTgyLS45MzI2LS4zMTc0LjM0NzQtLjY4MDguNjUwMy0xLjA5MDguOTA1Mi0uNjg4Ny40Mjg4LTEuNDYxNC42NDI2LTIuMzE2NC42NDI2LS44NTUgMC0xLjYyNzctLjIxNTEtMi4zMTY0LS42NDI2di0uMDAyOWMtLjY4OTktLjQyNzUtMS4yNDczLS45ODYxLTEuNjc0OC0xLjY3NDgtLjQyODgtLjY4NzUtLjY0MjYtMS40NjE0LS42NDI2LTIuMzE2NCAwLS44NTQ5LjIxNTEtMS42Mjc3LjY0MjYtMi4zMTY0LjQyNzUtLjY4NzQuOTg2MS0xLjI0NzQgMS42NzQ4LTEuNjc0OC42ODc1LS40Mjg4IDEuNDYxNC0uNjQyNiAyLjMxNjQtLjY0MjZaIi8+Cjwvc3ZnPgo=">
+            <span><strong>JetBrains Air</strong><small>Pokreni više agenata uporedo i pregledaj njihove izmene u IDE-u.</small></span>
+          </a>
+          <a href="https://junie.jetbrains.com/" target="_blank" rel="noopener"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTQiIGhlaWdodD0iNTMiIHZpZXdCb3g9IjAgMCA1NCA1MyIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTM1LjQ0NzMgMTcuNjY4SDUzLjExMzRWMjAuNjE0QzUzLjExMzQgNDEuMjI2MSA0NC4yNzUyIDUzLjAwMDEgMjAuNzI3MyA1My4wMDAxSDE3Ljc4MTJWMzUuMzM0SDIwLjcyNzNDMzEuMDI4MiAzNS4zMzQgMzUuNDQ3MyAzMC45MTQ5IDM1LjQ0NzMgMjAuNjE0VjE3LjY2OFoiIGZpbGw9IiM0OEUwNTQiLz4KPHBhdGggZD0iTTE3LjY2NjEgMTcuNjY4SDBWMzUuMzM0SDE3LjY2NjFWMTcuNjY4WiIgZmlsbD0iIzQ4RTA1NCIvPgo8cGF0aCBkPSJNMzUuMzM0IDBIMTcuNjY4VjE3LjY2NjFIMzUuMzM0VjBaIiBmaWxsPSIjNDhFMDU0Ii8+Cjwvc3ZnPgo=">
+            <span><strong>Junie</strong><small>Zadaj izmenu u projektu, pa pregledaj kôd koji Junie predloži.</small></span>
+          </a>
+        </div>
+      </section>
+<details class="product-guide"><summary>Moći i JetBrains proizvodi</summary><ul><li><a href="https://www.jetbrains.com/air/" target="_blank" rel="noopener"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYSIgeDE9IjMyIiB4Mj0iMzIiIHkxPSI2My40ODM3IiB5Mj0iLjE2ODc1MiIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjMDBERkUzIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjI0IiBzdG9wLWNvbG9yPSIjMUU2Mjk2Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjYxIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJiIiB4MT0iMzMuOTU3NyIgeDI9IjMzLjk1NzciIHkxPSI1Ny45OTM4IiB5Mj0iMTYuMjI4OCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjQThFNUU3Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2ZmZiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYyIgeDE9IjMzLjk1NzciIHgyPSIzMy45NTc3IiB5MT0iNTcuOTkzOCIgeTI9IjE2LjIyODgiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iI0E4RTVFNyIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZmYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImQiIHgxPSIzMy45NTc3IiB4Mj0iMzMuOTU3NyIgeTE9IjU3Ljk5MzgiIHkyPSIxNi4yMjg4IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIHN0b3AtY29sb3I9IiNBOEU1RTciLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmZmIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cGF0aCBmaWxsPSJ1cmwoI2EpIiBkPSJNMTQuNTUwNiAwSDQ5LjQ0OTRBMTQuNTUwNiAxNC41NTA2IDAgMCAxIDY0IDE0LjU1MDZWNDkuNDQ5NEExNC41NTA2IDE0LjU1MDYgMCAwIDEgNDkuNDQ5NCA2NEgxNC41NTA2QTE0LjU1MDYgMTQuNTUwNiAwIDAgMSAwIDQ5LjQ0OTRWMTQuNTUwNkExNC41NTA2IDE0LjU1MDYgMCAwIDEgMTQuNTUwNiAwWiIvPgogIDxwYXRoIGZpbGw9InVybCgjYikiIGQ9Ik00NC42NTE0IDE5Ljk4MzJjLjg1NSAwIDEuNjI3Ni4yMTUgMi4zMTY0LjY0MjUuNjg3NS40Mjc1IDEuMjQ4My45ODYxIDEuNjc1OCAxLjY3NDguNDI4NS42ODg3LjY0MTYgMS40NjE2LjY0MTYgMi4zMTY0LS4wMDAxLjg1NDctLjIxNDQgMS42MjgyLS42NDE2IDIuMzE1NS0uMzM2Mi41NDExLS43NTI5IDEuMDAwMi0xLjI0OTEgMS4zNzg5LjM3MjUuMzMuNjkxOS43MTMuOTYxOSAxLjE0NTUuNDI4OC42ODg3LjY0MjYgMS40NjE0LjY0MjYgMi4zMTY0LS4wMDAxLjg1NDgtLjIxNTIgMS42MjY4LS42NDI2IDIuMzE1NC0uMjYxMi40Mi0uNTcxMi43OTE4LS45Mjg3IDEuMTE0My40ODEzLjM3NjIuODg4NC44MjYgMS4yMTU5IDEuMzUzNS40Mjg2LjY5LjY0MTYgMS40NjE1LjY0MTYgMi4zMTY0LS4wMDAxLjg1MjctLjIxMzUgMS42MjMyLS42Mzg3IDIuMzEwNXYtLjAwMjljLS4zMzYyLjU0MTItLjc1MzggMS4wMDAyLTEuMjUgMS4zNzg5LjM3MjUuMzMuNjkyOS43MTIxLjk2MjkgMS4xNDQ2LjQyODcuNjkuNjQyNiAxLjQ2MTQuNjQyNiAyLjMxNjQgMCAuODU1LS4yMTUxIDEuNjI3Ni0uNjQyNiAyLjMxNjQtLjQyNzUuNjg5OS0uOTg2MiAxLjI0NzMtMS42NzQ4IDEuNjc0OC0uNjg4OC40Mjg3LTEuNDYxNS42NDI1LTIuMzE2NC42NDI2LS44NTUgMC0xLjYyNzctLjIxNTEtMi4zMTY0LS42NDI2LS40MjEzLS4yNjEzLS43OTM1LS41NzI3LTEuMTE3Mi0uOTMyNi0uMzE3NS4zNDc1LS42ODE4LjY1MDItMS4wOTE4LjkwNTItLjY4ODcuNDI4Ny0xLjQ2MTUuNjQyNi0yLjMxNjQuNjQyNi0uODU0Ny0uMDAwMS0xLjYyNjktLjIxNTMtMi4zMTU1LS42NDI2LS41NDEyLS4zMzUtLjk5ODktLjc1MjctMS4zNzg5LTEuMjQ5LS4zODM3LjUwODgtLjg0OTEuOTM2MS0xLjQwMDQgMS4yNzc0LS42ODg3LjQyODctMS40NjE0LjY0MjUtMi4zMTY0LjY0MjUtLjg1NDcgMC0xLjYyNjgtLjIxNTItMi4zMTU0LS42NDI1LS40MjEyLS4yNjEzLS43OTQ0LS41NzI3LTEuMTE4Mi0uOTMyNy0uMzE3NC4zNDc1LS42ODA5LjY1MDMtMS4wOTA4LjkwNTMtLjY4ODcuNDI4Ny0xLjQ2MTQuNjQyNi0yLjMxNjQuNjQyNi0uODU1IDAtMS42Mjc2LS4yMTUxLTIuMzE2NC0uNjQyNi0uNjg5OS0uNDI3NS0xLjI0NzMtLjk4NjEtMS42NzQ4LTEuNjc0OC0uNDI4Ny0uNjg3NS0uNjQyNi0xLjQ2MTQtLjY0MjYtMi4zMTY0IDAtLjg1NS4yMTUxLTEuNjI3Ny42NDI2LTIuMzE2NC40Mjc1LS42ODc0Ljk4NjEtMS4yNDc0IDEuNjc0OC0xLjY3NDguNjg3NS0uNDI4OCAxLjQ2MTQtLjY0MjYgMi4zMTY0LS42NDI2Ljg1NSAwIDEuNjI3Ny4yMTUxIDIuMzE2NC42NDI2LjQyMTEuMjYyNC43OTM1LjU3MzcgMS4xMTcyLjkzMzYuMzE3NS0uMzQ3NS42ODA2LS42NDkzIDEuMDkxOC0uOTA0My42ODc0LS40Mjg3IDEuNDYwNi0uNjQyNSAyLjMxNTQtLjY0MjYuODU1IDAgMS42Mjc3LjIxNTEgMi4zMTY0LjY0MjYuNTQuMzM2Mi45OTkuNzUzOCAxLjM3ODkgMS4yNS4zODI1LS41MDg4Ljg0OTItLjkzNzEgMS40MDA0LTEuMjc4My42ODczLS40Mjg1IDEuNDYwOC0uNjQyNSAyLjMxNTUtLjY0MjYuODU0OCAwIDEuNjI3Ny4yMTUyIDIuMzE2NC42NDI2LjQyMTIuMjYyNS43OTQ0LjU3NDUgMS4xMTgxLjkzNDUuMjAyNS0uMjIxMi40MjMxLS40MjQ2LjY2MzEtLjYwODQtLjM3MjMtLjMyOTgtLjY5Mi0uNzExLS45NjE5LTEuMTQ0NS0uNDI4Ny0uNjg3NS0uNjQyNi0xLjQ2MTQtLjY0MjYtMi4zMTY0IDAtLjg1NS4yMTUxLTEuNjI3Ny42NDI2LTIuMzE2NC4yNjEyLS40MTk5LjU3MTMtLjc5MDkuOTI4Ny0xLjExMzMtLjIzODctLjE4NS0uNDU4Mi0uMzg4OC0uNjU4Mi0uNjExMy0uMzE3NC4zNDc0LS42ODA5LjY1MDMtMS4wOTA4LjkwNTMtLjY4ODcuNDI4Ni0xLjQ2MTUuNjQyNS0yLjMxNjQuNjQyNS0uODU0OSAwLTEuNjI3Ny0uMjE1MS0yLjMxNjQtLjY0MjUtLjU0MTEtLjMzNS0uOTk4LS43NTMtMS4zNzc5LTEuMjQ5MS0uMzgzOC41MDg4LS44NDkyLjkzNjEtMS40MDA0IDEuMjc3NC0uNjg4OC40Mjg3LTEuNDYxNC42NDI2LTIuMzE2NC42NDI2LS44NTUtLjAwMDEtMS42Mjc3LS4yMTUxLTIuMzE2NC0uNjQyNi0uNDIxMi0uMjYxMy0uNzkzNS0uNTcyNy0xLjExNzItLjkzMjYtLjMxNzUuMzQ3NS0uNjgxOC42NTAyLTEuMDkxOC45MDUyLS42ODg2LjQyODYtMS40NjA4LjY0MjUtMi4zMTU1LjY0MjYtLjg1NDkgMC0xLjYyNzctLjIxNTItMi4zMTY0LS42NDI2LS42ODk4LS40Mjc0LTEuMjQ3My0uOTg2Mi0xLjY3NDgtMS42NzQ4LS40Mjg3LS42ODc0LS42NDI1LTEuNDYxNC0uNjQyNi0yLjMxNjQgMC0uODU1LjIxNTEtMS42Mjc2LjY0MjYtMi4zMTY0LjQyNzUtLjY4NzQuOTg2MS0xLjI0NzMgMS42NzQ4LTEuNjc0OC42ODc1LS40Mjg3IDEuNDYxNS0uNjQyNiAyLjMxNjQtLjY0MjYuODU0OC4wMDAxIDEuNjI2OS4yMTUzIDIuMzE1NS42NDI2LjQyMTIuMjYyNS43OTQ0LjU3MzYgMS4xMTgxLjkzMzYuMzE3NS0uMzQ3NC42Nzk3LS42NTAzIDEuMDkwOS0uOTA1My42ODc0LS40Mjg3IDEuNDYxNC0uNjQyNSAyLjMxNjQtLjY0MjUuODU0OSAwIDEuNjI3Ni4yMTUgMi4zMTY0LjY0MjUuNTQuMzM2My45OTg5Ljc1MzggMS4zNzg5IDEuMjUuMzgyNC0uNTA4NS44NDgzLS45MzYxIDEuMzk5NC0xLjI3NzMuNjg3NC0uNDI4NyAxLjQ2MTUtLjY0MjYgMi4zMTY0LS42NDI2Ljg1NSAwIDEuNjI3Ny4yMTUxIDIuMzE2NC42NDI2LjQyMTEuMjYyNC43OTM1LjU3MzcgMS4xMTcyLjkzMzYuMjAyNS0uMjIyNS40MjQxLS40MjQ3LjY2NC0uNjA4NC0uMzcyNS0uMzMtLjY5MjgtLjcxMTgtLjk2MjgtMS4xNDU1LS40Mjg1LS42ODg1LS42NDE2LTEuNDYwOC0uNjQxNi0yLjMxNTUgMC0uODU0OC4yMTQyLTEuNjI3Ny42NDE2LTIuMzE2NC40Mjc1LS42ODc1Ljk4Ny0xLjI0NzMgMS42NzU3LTEuNjc0OC42ODc0LS40Mjg2IDEuNDYwNy0uNjQyNSAyLjMxNTUtLjY0MjVaIi8+CiAgPHBhdGggZmlsbD0idXJsKCNjKSIgZD0iTTE2LjEzNzcgMzQuMjM5Yy44NTUgMCAxLjYyNzcuMjE1MSAyLjMxNjQuNjQyNi42ODc0LjQyNzUgMS4yNDc0Ljk4NjEgMS42NzQ4IDEuNjc0OC40Mjg4LjY5LjY0MjYgMS40NjE0LjY0MjYgMi4zMTY0IDAgLjg1NS0uMjE1MSAxLjYyNzctLjY0MjYgMi4zMTY0LS40Mjc1LjY4OTktLjk4NjIgMS4yNDc0LTEuNjc0OCAxLjY3NDgtLjY4ODcuNDI4OC0xLjQ2MTQuNjQyNi0yLjMxNjQuNjQyNi0uODU1IDAtMS42Mjc3LS4yMTUxLTIuMzE2NC0uNjQyNi0uNjg5OS0uNDI3NC0xLjI0NzMtLjk4NjItMS42NzQ4LTEuNjc0OC0uNDI4Ny0uNjg3NS0uNjQyNi0xLjQ2MTQtLjY0MjYtMi4zMTY0IDAtLjg1NS4yMTUxLTEuNjI3Ny42NDI2LTIuMzE2NC40Mjc0LS42ODc0Ljk4NjEtMS4yNDczIDEuNjc0OC0xLjY3NDguNjg3NS0uNDI4OCAxLjQ2MTQtLjY0MjYgMi4zMTY0LS42NDI2WiIvPgogIDxwYXRoIGZpbGw9InVybCgjZCkiIGQ9Ik0yMy4yNjY2IDEyLjg1MTNjLjg1NSAwIDEuNjI3Ny4yMTUxIDIuMzE2NC42NDI2LjQyMTEuMjYyNC43OTM1LjU3MzcgMS4xMTcyLjkzMzYuMzE3NS0uMzQ3NS42ODA2LS42NDkzIDEuMDkxOC0uOTA0My42ODc0LS40Mjg2IDEuNDYwNi0uNjQyNSAyLjMxNTQtLjY0MjYuODU1IDAgMS42Mjc3LjIxNTEgMi4zMTY0LjY0MjYuNTQuMzM2Mi45OTg5Ljc1MzcgMS4zNzg5IDEuMjUuMzgyNS0uNTA4OC44NDkyLS45MzcxIDEuNDAwNC0xLjI3ODMuNjg3NC0uNDI4NiAxLjQ2MTYtLjY0MTYgMi4zMTY0LS42NDE2Ljg1NDcgMCAxLjYyNy4yMTQzIDIuMzE1NS42NDE2LjY4NzUuNDI3NSAxLjI0ODIuOTg3IDEuNjc1NyAxLjY3NTguNDI4NS42ODg1LjY0MTYgMS40NjA4LjY0MTYgMi4zMTU0IDAgLjg1NDgtLjIxNDIgMS42Mjc3LS42NDE2IDIuMzE2NC0uNDI3NS42OS0uOTg3IDEuMjQ4My0xLjY3NTcgMS42NzU4LS42ODg1LjQyODUtMS40NjA4LjY0MTUtMi4zMTU1LjY0MTYtLjg1NDggMC0xLjYyNzctLjIxNDMtMi4zMTY0LS42NDE2LS41NDEyLS4zMzUtLjk5ODktLjc1MjktMS4zNzg5LTEuMjQ5MS0uMzgzNy41MDg4LS44NDkxLjkzNjItMS40MDA0IDEuMjc3NC0uNjg4Ny40Mjg3LTEuNDYxNS42NDI2LTIuMzE2NC42NDI2LS44NTQ3LS4wMDAxLTEuNjI2OC0uMjE1My0yLjMxNTQtLjY0MjYtLjQyMTMtLjI2MTMtLjc5NDQtLjU3MjYtMS4xMTgyLS45MzI2LS4zMTc0LjM0NzQtLjY4MDguNjUwMy0xLjA5MDguOTA1Mi0uNjg4Ny40Mjg4LTEuNDYxNC42NDI2LTIuMzE2NC42NDI2LS44NTUgMC0xLjYyNzctLjIxNTEtMi4zMTY0LS42NDI2di0uMDAyOWMtLjY4OTktLjQyNzUtMS4yNDczLS45ODYxLTEuNjc0OC0xLjY3NDgtLjQyODgtLjY4NzUtLjY0MjYtMS40NjE0LS42NDI2LTIuMzE2NCAwLS44NTQ5LjIxNTEtMS42Mjc3LjY0MjYtMi4zMTY0LjQyNzUtLjY4NzQuOTg2MS0xLjI0NzQgMS42NzQ4LTEuNjc0OC42ODc1LS40Mjg4IDEuNDYxNC0uNjQyNiAyLjMxNjQtLjY0MjZaIi8+Cjwvc3ZnPgo=">Air</a><div><strong>Turbo.</strong> Brži korak dok se krećeš. <span>Okruženje za agentni razvoj softvera i koordinaciju rada AI agenata.</span></div></li><li><a href="https://www.jetbrains.com/pycharm/" target="_blank" rel="noopener"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8cGF0aCBmaWxsPSIjMDBEODg2IiBkPSJNNS44MTg0IDQ4LjA1MjdjMC0uNDQ2NS4wNzQ0LS44ODYzLjIxNDgtMS4zMDI3LjM4ODctMi4wNjAzIDEuMjc5OS0yLjg5OCAyLjQ1Ny0zLjMyMjNMMzkuNTA4OCA3LjI0MDJhNC4wNzQgNC4wNzQgMCAwIDEgMy4wOTE4LTEuNDIxOGgxMS41MDg4YzIuMjQ5MiAwIDQuMDcyMSAxLjgyMyA0LjA3MjIgNC4wNzIydjEzLjg3NmMwIC45NzItLjM0NzIgMS45MTIyLS45Nzk1IDIuNjUwNGwtNy42ODA2IDguNDkwMiAxMC40MDUzLS4wMDI5QzYyLjE3NjUgMzQuOTAzOSA2NCAzNi43Mjc4IDY0IDM4Ljk3NzV2MTUuNjcyOWMtLjAwMDEgMi4wMjY5LTEuNDg5NiAzLjc0NTMtMy40OTYxIDQuMDMyMkwyMy41NTk2IDYzLjk1OWE0LjIgNC4yIDAgMCAxLS41NzYyLjA0MUg5Ljg5MDZjLTIuMjQ5LS4wMDAyLTQuMDcyLTEuODIzMy00LjA3MjItNC4wNzIzeiIvPgogIDxwYXRoIGZpbGw9IiNGMEVCMTkiIGQ9Im00OS41MDg5IDE1Ljk5MjIgMTMuODA1NiAyMC4zOTExYy40NDY4LjY2OTcuNjg1NiAxLjU2MzEuNjg1NiAyLjM2Nzd2MTUuNTAwMWMtLjAwMDEgMi4yNDkyLS43NTAxIDQtMy4yNSA0LjVsLTEwLjc1IDEuNWMtNCAuNDk5OS02Ljc1MDItMS4wMDAxLTEwLjA0MTYtMi4zOTc1bC0yMi42MTc3LTkuNjkzNHoiLz4KICA8cGF0aCBmaWxsPSIjMDFDNEY0IiBkPSJNMCA0LjA3MjhDMCAxLjgyMzUgMS44MjM1IDAgNC4wNzI4IDBMMzYuNTI0LjAwMTVjMS4zNjA5IDAgMi42MzIuNjc5OCAzLjM4NzIgMS44MTJsOC4xNjcgMTIuMDYzNS0zMy43MDY2IDMzLjAwOTMtMTEuOTAzMy01LjEwMkE0LjA3MyA0LjA3MyAwIDAgMSAwIDM4LjA0MTF6Ii8+CiAgPHBhdGggZmlsbD0iIzAwMCIgZD0iTTUyIDEySDEydjQwaDQweiIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0yMy41MzYzIDE2Ljk2NzZoLTYuNDQwN3YxNS4wMDU1aDIuOTI2MXYtNS42NzAyaDMuNDI5NmMxLjA3MTUgMCAyLjAxMTUtLjE5MjkgMi44MTg4LS41Nzg4LjgxNDgtLjM5MjcgMS40NDAxLS45NDM0IDEuODc1OS0xLjY1MDguNDQyNy0uNzA3NC42NjQzLTEuNTQzNC42NjQzLTIuNDY1cS0uMDAwMS0xLjM4MjMtLjY1NC0yLjQzMjljLS40Mjg5LS43MDA1LTEuMDQzMy0xLjI0MzEtMS44NDM3LTEuNjI5cS0xLjIwMDktLjU3ODgtMi43NzYzLS41Nzg4bTEuMDkyNyA2LjYzNDljLS4zNjQ2LjE3ODUtLjc5MjkuMjY4MS0xLjI4NjIuMjY4MWgtMy4zMjI5di00LjQ2OTVoMy4zMjI5Yy40OTMzIDAgLjkyMTYuMDkyNCAxLjI4NjIuMjc4NC4zNzE1LjE3OC42NTY5LjQzNTMuODU3My43NzE4LjIwMDQuMzI3OC4zMDAzLjcyODYuMzAwMyAxLjE3ODhzLS4xMDA1Ljg0NjktLjMwMDMgMS4xODk3Yy0uMTk5OC4zMzY1LS40ODU4LjU5NjYtLjg1NzMuNzgyNyIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0zMy4zODIxIDMxLjIyMzJjMS4xNjUxLjY3MTMgMi40NjU2IDEuMDA3NyAzLjkwMTcgMS4wMDc3di0uMDAxMWMxLjIxNDQgMCAyLjMyOTUtLjIyNTEgMy4zNDQxLS42NzUzIDEuMDE0Ni0uNDUwMSAxLjg1NzUtMS4wNzgzIDIuNTI5NC0xLjg4NjIuNjc4Ny0uODE0OCAxLjEzMjgtMS43NDczIDEuMzYxNC0yLjc5NzVINDEuNDUzYy0uMjAwNC41NDI2LS41MDAxIDEuMDIyMS0uOTAwMyAxLjQzNjEtLjM5MzMuNDA3Ni0uODY4OC43MjIzLTEuNDI1Ny45NDM0LS41NTcuMjIxLTEuMTY0NS4zMzI0LTEuODIyLjMzMjQtLjg4NiAwLTEuNjg2NC0uMjIxLTIuNDAwNy0uNjY0My0uNzE0OS0uNDQzMy0xLjI3NTktMS4wNTAyLTEuNjgzLTEuODIxOS0uNDAwMi0uNzc4MS0uNi0xLjY1NDMtLjYtMi42MjU5cy4xOTk4LTEuODQzNy42LTIuNjE1NGMuNDA3Ny0uNzc4Ni45NjgxLTEuMzg5NiAxLjY4My0xLjgzMjkuNzE0My0uNDQzMiAxLjUxNDctLjY2NDMgMi40MDA3LS42NjQzLjY1NjkgMCAxLjI2NDQuMTExNCAxLjgyMi4zMzI1LjU1NzUuMjIxIDEuMDMyNC41Mzk3IDEuNDI1Ny45NTM3LjQwMDIuNDA3Ny42OTk5Ljg4MzEuOTAwMyAxLjQyNTdoMy4wNjU3Yy0uMjI5MS0xLjA1MDItLjY4MjctMS45Nzg3LTEuMzYxNC0yLjc4NjZxLTEuMDA3Ny0xLjIyMi0yLjUyOTQtMS44OTcxYy0xLjAxNDYtLjQ1MDItMi4xMjk3LS42NzUzLTMuMzQ0MS0uNjc1My0xLjQzNjcgMC0yLjczNzIuMzM4OC0zLjkwMTcgMS4wMTgxLTEuMTY1LjY3MTItMi4wNzk3IDEuNjAwOS0yLjc0NDEgMi43ODY2cS0uOTk2NiAxLjc2ODItLjk5NjggMy45NTVjMCAxLjQ1NzkuMzMyNSAyLjc4MDMuOTk2OCAzLjk2Ni42NjQ5IDEuMTc4OSAxLjU3OTEgMi4xMDczIDIuNzQ0MSAyLjc4NjZNMTYuOTk0MSA0NC4wMDFoMTZ2M2gtMTZ6Ii8+Cjwvc3ZnPgo=">PyCharm</a><div><strong>Zmijica.</strong> Blago vijugaš dok se krećeš. <span>IDE za Python, razvoj veb aplikacija, analizu podataka i mašinsko učenje.</span></div></li><li><a href="https://www.jetbrains.com/clion/" target="_blank" rel="noopener"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8cGF0aCBmaWxsPSIjRkYzMThDIiBkPSJNNTguMTgxNiAxNC41MTkzVjQuMDcyN0M1OC4xODE2IDEuODIzNCA1Ni4zNTgyIDAgNTQuMTA4OSAwSDQxLjAxNjNjLS4xOTI2IDAtLjM4NTIuMDE0LS41NzYuMDQwN0wzLjQ5NjUgNS4zMTc4Yy0yLjAwNjcuMjg2OS0zLjQ5NjcgMi4wMDUtMy40OTY3IDQuMDMydjE1LjY3M2MwIDIuMjQ5OSAxLjgyNCA0LjA3MzMgNC4wNzQgNC4wNzI4bDE4LjUzODQtLjAwNDdjLjQzNzUgMCAuODcyMS0uMDcwNCAxLjI4Ny0uMjA4OWwzMC4yMDk3LTcuODgyMWMxLjY2MjgtLjU1NDQgNC4wNzI3LTIuMjQ5OSA0LjA3MjctNi40ODEyeiIvPgogIDxwYXRoIGZpbGw9IiMwMDlBRTUiIGQ9Ik0xNC40OTEyIDQ4LjAwNzguNjg1NSAyNy42MTY3Qy4yMzg3IDI2Ljk0NyAwIDI2LjA1MzYgMCAyNS4yNDl2LTE1LjVjMC0yLjI0OTIuNzUtNCAzLjI1LTQuNUwxNCAzLjc0OWM0LS40OTk5IDYuNzUwMiAxLjAwMDEgMTAuMDQxNSAyLjM5NzVsMjIuNjE3NyA5LjY5MzN6Ii8+CiAgPHBhdGggZmlsbD0iIzAwRDg4NiIgZD0iTTY0IDU5LjkyNzJDNjQgNjIuMTc2NiA2Mi4xNzY2IDY0IDU5LjkyNzIgNjRsLTMyLjQ1MTEtLjAwMTVhNC4wNzIgNC4wNzIgMCAwIDEtMy4zODcyLTEuODEybC04LjE2Ny0xMi4wNjM1IDMzLjcwNjUtMzMuMDA5MiAxMS45MDMzIDUuMTAyQTQuMDczIDQuMDczIDAgMCAxIDY0IDI1Ljk1OXoiLz4KICA8cGF0aCBmaWxsPSIjRkYzMThDIiBkPSJtNTguMTgxNiAxNy45NDc2LS4wMDE3LTEzLjg3NTRDNTguMTc5OSAxLjgyMjggNTYuMzU2NSAwIDU0LjEwNzIgMEg0Mi42MDA1YTQuMDc0IDQuMDc0IDAgMCAwLTMuMDkyMyAxLjQyMkw2Ljc5ODQgMzcuNTgyOGE0LjA3NSA0LjA3NSAwIDAgMC0uOTgwNCAyLjY1MDh2MTMuODc1NWMwIDIuMjQ5MyAxLjgyMzQgNC4wNzI3IDQuMDcyNyA0LjA3MjdoMjAuNjA5MWM0LjI1IDAgNi41ODctLjExMzcgOC4yNzc4LTMuMTgxOUw1Ny4yMDA3IDIwLjU5OWE0LjA3MyA0LjA3MyAwIDAgMCAuOTgwNC0yLjY1MTR6Ii8+CiAgPHBhdGggZmlsbD0iIzAwMCIgZD0iTTUyIDEySDEydjQwaDQweiIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0yMC4wNDcxIDMxLjE2M2MxLjE1OTQuNjY4IDIuNDUzNyAxLjAwMjggMy44ODI4IDEuMDAyOHYtLjAwMTFjMS4yMDg2IDAgMi4zMTgzLS4yMjQgMy4zMjgtLjY3MnMxLjg0ODYtMS4wNzMxIDIuNTE3Mi0xLjg3NzFjLjY3NTQtLjgxMDkgMS4xMjc0LTEuNzM4OSAxLjM1NDgtMi43ODRoLTMuMDUwOGMtLjE5OTUuNTQtLjQ5NzcgMS4wMTcxLS44OTYgMS40MjkxLS4zOTE1LjQwNTctLjg2NC43MTg5LTEuNDE4OS45Mzg5LS41NTQzLjIyLTEuMTU4OC4zMzA4LTEuODEzMS4zMzA4LS44ODE3IDAtMS42NzgzLS4yMi0yLjM4OTItLjY2MTEtLjcxMTQtLjQ0MTItMS4yNjk3LTEuMDQ1Mi0xLjY3NDgtMS44MTMyLS4zOTgzLS43NzQzLS41OTcyLTEuNjQ2My0uNTk3Mi0yLjYxMzFzLjE5ODktMS44MzQ5LjU5NzItMi42MDI5cS42MDg2LTEuMTYyMiAxLjY3NDgtMS44MjRjLjcxMDktLjQ0MTEgMS41MDc1LS42NjExIDIuMzg5Mi0uNjYxMS42NTM3IDAgMS4yNTgzLjExMDggMS44MTMxLjMzMDhzMS4wMjc0LjUzNzIgMS40MTg5Ljk0OTJjLjM5ODMuNDA1Ny42OTY1Ljg3ODguODk2IDEuNDE4OGgzLjA1MDhjLS4yMjgtMS4wNDUxLS42Nzk0LTEuOTY5MS0xLjM1NDgtMi43NzMxcS0xLjAwMjgtMS4yMTYyLTIuNTE3Mi0xLjg4OGMtMS4wMDk3LS40NDgtMi4xMTk0LS42NzItMy4zMjgtLjY3Mi0xLjQyOTcgMC0yLjcyNC4zMzcxLTMuODgyOCAxLjAxMzEtMS4xNTk1LjY2OC0yLjA2OTcgMS41OTMyLTIuNzMwOSAyLjc3MzJxLS45OTE4IDEuNzU5Ny0uOTkyIDMuOTM2YzAgMS40NTA4LjMzMDkgMi43NjY4Ljk5MiAzLjk0NjguNjYxNyAxLjE3MzIgMS41NzIgMi4wOTcyIDIuNzMwOSAyLjc3MzJtMTYuMDc3Ny0xLjg3NzdWMTYuOTc2MWgtMi45MDEydjE0LjkzMzJoOS45ODR2LTIuNjI0ek0xNi45OTQxIDQ0LjAwMDdoMTZ2M2gtMTZ6Ii8+Cjwvc3ZnPgo=">CLion</a><div><strong>Lavlji juriš.</strong> Prvi sledeći pokret je kratak juriš. <span>IDE za razvoj u programskim jezicima C i C++.</span></div></li><li><a href="https://www.jetbrains.com/webstorm/" target="_blank" rel="noopener"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8cGF0aCBmaWxsPSIjMDFDNEY0IiBkPSJNNTQuMTA5NCA1LjgxODRjMi4yNDkyIDAgNC4wNzIyIDEuODIzIDQuMDcyMiA0LjA3MjJ2MTMuODc2YTQuMDc1IDQuMDc1IDAgMCAxLS45ODA0IDIuNjUwNGwtNy42Nzk3IDguNDg5MiAxMC40MDUzLS4wMDE5YzIuMjQ5NS0uMDAwMyA0LjA3MyAxLjgyMjcgNC4wNzMyIDQuMDcyM3YxNS42NzM4Yy0uMDAwMiAyLjAyNjctMS40ODk4IDMuNzQ0Mi0zLjQ5NjEgNC4wMzEyTDIzLjU1OTYgNjMuOTU5YTQuMiA0LjIgMCAwIDEtLjU3NjIuMDQxSDkuODkwNmE0LjA2IDQuMDYgMCAwIDEtMS43NzM0LS40MDYyIDQgNCAwIDAgMS0uMjEyOS0uMTEyNGMtMS4yNDQyLS42OTY5LTIuMDg2LTIuMDI3MS0yLjA4Ni0zLjU1NDZ2LTExLjg3NWE0LjA4IDQuMDggMCAwIDEgLjIxNDktMS4zMDE4Yy4zODg2LTIuMDYwMSAxLjI3OTItMi44OTg5IDIuNDU2LTMuMzIzMkwzOS41MDg5IDcuMjQwMmE0LjA3NCA0LjA3NCAwIDAgMSAzLjA5MTgtMS40MjE4eiIvPgogIDxwYXRoIGZpbGw9IiMwMDdERkUiIGQ9Im00OS41MDg4IDE1Ljk5MjIgMTMuODA1NyAyMC4zOTExYy40NDY4LjY2OTcuNjg1NSAxLjU2My42ODU1IDIuMzY3N3YxNS41YzAgMi4yNDkyLS43NTAxIDQtMy4yNSA0LjVMNTAgNjAuMjUxYy00IC40OTk5LTYuNzUwMi0xLjAwMDEtMTAuMDQxNS0yLjM5NzVsLTIyLjYxNzctOS42OTMzeiIvPgogIDxwYXRoIGZpbGw9IiNGMEVCMTkiIGQ9Ik0wIDQuMDcyOEMwIDEuODIzNCAxLjgyMzQgMCA0LjA3MjggMGwzMi40NTExLjAwMTVjMS4zNjA5IDAgMi42MzIuNjc5OCAzLjM4NzIgMS44MTJsOC4xNjcgMTIuMDYzNS0zMy43MDY1IDMzLjAwOTItMTEuOTAzMy01LjEwMkE0LjA3MyA0LjA3MyAwIDAgMSAwIDM4LjA0MXoiLz4KICA8cGF0aCBmaWxsPSIjMDAwIiBkPSJNNTIgMTJIMTJ2NDBoNDB6Ii8+CiAgPHBhdGggZmlsbD0iI2ZmZiIgZD0ibTIxLjIzNzcgMjcuOTYxLTIuNDIyNC0xMC45NTMyaC0zLjAzMjFsMy42MjI0IDE1LjAwNDRoMy4zMjI2bDIuNTYxMy0xMC44OTk4IDIuNTI5MiAxMC44OTk4aDMuMzMzbDMuNjQ0MS0xNS4wMDQ0aC0yLjk2ODlMMjkuNDc5NyAyNy45NjFsLTIuNzAwOC0xMC45NTMyaC0yLjk1ODF6bTE2Ljk4NDcgMy43MTk0Yy44NDI5LjM5MjcgMS44MDc0LjU4OTYgMi44OTM3LjU4OTZzMi4wNTE1LS4xOTk4IDIuODk0NC0uNjAwNWMuODQyOC0uNDAwOCAxLjQ5NjgtLjk1MDMgMS45NjEzLTEuNjUwNy40NzE0LS43MDc0LjcwNzMtMS41MDQ5LjcwNzMtMi4zOTAzcTAtMS4wODMyLS40ODIyLTEuOTkzNC0uNDgyMy0uOTIyNC0xLjM1MDUtMS41NDM0Yy0uNTcxOC0uNDIyLTEuMjI1Mi0uNzA3My0xLjk2MTMtLjg1NzJsLTIuNTUxLS41NTc1cS0uNjk2Ni0uMTcwNS0xLjEwNDEtLjU3ODctLjM5NjgtLjQwODItLjM5NjctMS4wMjg5YzAtLjM2NC4wOTY1LS42ODE1LjI4OTQtLjk1MzcuMTkyOS0uMjc4NS40NjEtLjQ5MzIuODAzOC0uNjQzLjM0OTctLjE1NjguNzUzOS0uMjM2IDEuMjEwOS0uMjM2cy44NjA3LjA4MTUgMS4yMTA5LjI0NjNxLjUzNTYuMjM1LjgyNTEuNjc1MmMuMTkyOS4yODU0LjI4OTMuNjEwOS4yODkzLjk3NTVoMi45MjU5Yy0uMDA3NC0uODU3Mi0uMjM2LTEuNjE0LS42ODYxLTIuMjcyLS40NDMyLS42NjQ4LTEuMDY0NS0xLjE4MzMtMS44NjQ5LTEuNTU0Mi0uODAwMy0uMzcxNS0xLjcyNTMtLjU1NzUtMi43MzI5LS41NTc1cS0xLjUxMTYgMC0yLjcwMDkuNTc4OGMtLjc5MjkuMzc4OS0xLjQxMDcuOTEwNi0xLjg1MzkgMS41OTY3LS40NDI3LjY3OTItLjY2NDMgMS40NDY5LS42NjQzIDIuMzA0MSAwIC43MDczLjE0NjQgMS4zNDQxLjQzOTIgMS45MDc5LjI5MzQuNTY0NC43MDM5IDEuMDM5OCAxLjIzMjcgMS40MjU2cS43OTMzLjU2ODYgMS44NjQ5LjgwMzhsMi42NDc0LjU4OTdjLjUwNzYuMTIyMy45MDM3LjMzOTMgMS4xODk3LjY1NHEuNDM5Mi40NzIuNDM5MiAxLjE4OTYtLjAwMDIuNTc4Ni0uMzIxNSAxLjAyODljLS4yMDczLjMwMDMtLjUwMzYuNTM1Ny0uODg5NC43MDc0LS4zNzg5LjE2NDgtLjgwMDQuMjQ2My0xLjMyOTIuMjQ2M3MtLjk5NjctLjA5MjUtMS40MDM4LS4yNzg1cS0uNjEwNy0uMjc5LS45NTM3LS43NzE2Yy0uMjI4NS0uMzI3OS0uMzQyNy0uNzExNC0uMzQyNy0xLjE0NjZoLTIuOTM2OHEuMDIxNSAxLjM4MjQuNzI4NiAyLjQ0MzZjLjQ3ODguNzA3MyAxLjEzNjIgMS4yNTc5IDEuOTcyMiAxLjY1MDdNMTYuOTkzMiA0NGgxNnYzaC0xNnoiLz4KPC9zdmc+Cg==">WebStorm</a><div><strong>Oluja.</strong> Krećeš se u naizmeničnim brzim naletima. <span>IDE za razvoj u JavaScriptu i TypeScriptu.</span></div></li><li><a href="https://www.jetbrains.com/junie/" target="_blank" rel="noopener"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTQiIGhlaWdodD0iNTMiIHZpZXdCb3g9IjAgMCA1NCA1MyIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTM1LjQ0NzMgMTcuNjY4SDUzLjExMzRWMjAuNjE0QzUzLjExMzQgNDEuMjI2MSA0NC4yNzUyIDUzLjAwMDEgMjAuNzI3MyA1My4wMDAxSDE3Ljc4MTJWMzUuMzM0SDIwLjcyNzNDMzEuMDI4MiAzNS4zMzQgMzUuNDQ3MyAzMC45MTQ5IDM1LjQ0NzMgMjAuNjE0VjE3LjY2OFoiIGZpbGw9IiM0OEUwNTQiLz4KPHBhdGggZD0iTTE3LjY2NjEgMTcuNjY4SDBWMzUuMzM0SDE3LjY2NjFWMTcuNjY4WiIgZmlsbD0iIzQ4RTA1NCIvPgo8cGF0aCBkPSJNMzUuMzM0IDBIMTcuNjY4VjE3LjY2NjFIMzUuMzM0VjBaIiBmaWxsPSIjNDhFMDU0Ii8+Cjwvc3ZnPgo=">Junie</a><div><strong>Pomoćnik.</strong> Brži korak i kraće čekanje na sledećeg klona. <span>AI agent za kodiranje, integrisan u JetBrains IDE-e.</span></div></li><li><a href="https://www.jetbrains.com/datagrip/" target="_blank" rel="noopener"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8cGF0aCBmaWxsPSIjRkY0M0YyIiBkPSJNNDkuNDgwNyA1OC4xODE2aDEwLjQ0NjZjMi4yNDkzIDAgNC4wNzI3LTEuODIzNCA0LjA3MjctNC4wNzI3VjM3LjUxNjNjMC0uMTkyNi0uMDE0LS4zODUyLS4wNDA3LS41NzZMNTguNjgyMiAzLjQ5NjVjLS4yODY5LTIuMDA2Ny0yLjAwNS0zLjQ5NjctNC4wMzItMy40OTY3aC0xNS42NzNjLTIuMjQ5OSAwLTQuMDczMyAxLjgyNC00LjA3MjggNC4wNzRsLjAwNDcgMTguNTM4NGMwIC40Mzc1LjA3MDQuODcyMS4yMDg5IDEuMjg3bDcuODgyMSAzMC4yMDk3Yy41NTQ0IDEuNjYyOCAyLjI0OTkgNC4wNzI3IDYuNDgxMiA0LjA3Mjd6Ii8+CiAgPHBhdGggZmlsbD0iIzcxNTVGRSIgZD0iTTE1Ljk5MTIgMTQuNDkyMiAzNi4zODIzLjY4NjVDMzcuMDUyLjIzOTcgMzcuOTQ1NC4wMDEgMzguNzUuMDAxaDE1LjVjMi4yNDkyIDAgNCAuNzUgNC41IDMuMjVsMS41IDEwLjc1Yy40OTk5IDQtMS4wMDAxIDYuNzUwMi0yLjM5NzUgMTAuMDQxNWwtOS42OTMzIDIyLjYxNzd6Ii8+CiAgPHBhdGggZmlsbD0iIzAwRDg4NiIgZD0iTTQuMDcyOCA2NEMxLjgyMzUgNjQgMCA2Mi4xNzY2IDAgNTkuOTI3MmwuMDAxNS0zMi40NTExYzAtMS4zNjA5LjY3OTgtMi42MzIgMS44MTItMy4zODcybDEyLjA2MzUtOC4xNjcgMzMuMDA5MiAzMy43MDY1LTUuMTAyIDExLjkwMzNBNC4wNzMgNC4wNzMgMCAwIDEgMzguMDQxIDY0eiIvPgogIDxwYXRoIGZpbGw9IiNGRjQzRjIiIGQ9Im00Ni4wNTI0IDU4LjE4MTYgMTMuODc1NS0uMDAxN2MyLjI0OTMgMCA0LjA3MjEtMS44MjM0IDQuMDcyMS00LjA3MjdWMzcuNjAwNWE0LjA3NCA0LjA3NCAwIDAgMC0xLjQyMi0zLjA5MjNMMjYuNDE3MiA2Ljc5ODRhNC4wNzUgNC4wNzUgMCAwIDAtMi42NTA4LS45ODA0SDkuODkwOWMtMi4yNDkzIDAtNC4wNzI3IDEuODIzNC00LjA3MjcgNC4wNzI3djIwLjYwOWMwIDQuMjUwMS4xMTM3IDYuNTg3MSAzLjE4MTkgOC4yNzc5TDQzLjQwMSA1Ny4yMDA3YTQuMDczIDQuMDczIDAgMCAwIDIuNjUxNC45ODA0eiIvPgogIDxwYXRoIGZpbGw9IiMwMDAiIGQ9Ik01MiAxMkgxMnY0MGg0MHoiLz4KICA8cGF0aCBmaWxsPSIjZmZmIiBkPSJNMjIuNzUxIDE3LjM2NDFoLTUuNzU2OXYxNS4xMjIyaDUuNzU2OXEyLjE0OSAwIDMuODQ1MS0uOTcyMSAxLjcwNjQtLjk3MiAyLjY2ODEtMi42ODk2Yy42NDA1LTEuMTUyLjk2MTEtMi40NTIyLjk2MTEtMy44OTk0cS0uMDAwMi0yLjE3MDgtLjk2MTEtMy44ODg1LS45NjE3LTEuNzI4Mi0yLjY2ODEtMi43MDA1LTEuNjk2LS45NzItMy44NDUxLS45NzIxbTIuMzMzMSAxMS45NjhjLS42NzcuNDAzMy0xLjQ2NTEuNjA0Ny0yLjM2NTUuNjA0N2wtMi43NzU3LjAwMDZWMTkuOTEzNmgyLjc3NTdjLjg5OTggMCAxLjY4ODUuMjAwOCAyLjM2NTUuNjA0Ny42NzcuNDAzMyAxLjE5ODkuOTgyNSAxLjU2NjQgMS43Mzg4LjM2NzQuNzQ5My41NTA4IDEuNjM4MS41NTA4IDIuNjY4MXMtLjE4MzQgMS45MjIyLS41NTA4IDIuNjc4NWMtLjM2NzUuNzQ5NC0uODg5NCAxLjMyNDUtMS41NjY0IDEuNzI4NCIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0zNS4zMjcyIDMxLjczYzEuMTc0LjY3NjQgMi40ODQ2IDEuMDE1NSAzLjkzMTggMS4wMTU1cTIuMDg0Ny4wMDAxIDMuNzU4OS0uOTI5M2MxLjEyMzEtLjYxOTcgMi4wMDU1LTEuNDY1MSAyLjY0NjEtMi41Mzg1cS45NzIxLTEuNjE5NC45NzIxLTMuNjE4MnYtMS4xODhoLTYuNDA1djIuMzIyMWgzLjUxNjFxLS4xMDgzLjg0MDgtLjYxMDcgMS41MzRjLS4zOTU4LjU0NjgtLjkzMjIuOTc2Mi0xLjYwOTIgMS4yODUycS0xLjAwNS40NjQ0LTIuMjQ2OS40NjQ2Yy0uODkyOCAwLTEuNjk4OS0uMjIyOC0yLjQxOTMtLjY2OTVzLTEuMjg1Ny0xLjA1ODMtMS42OTYtMS44MzZjLS40MDI3LS43ODQxLS42MDQ2LTEuNjY3MS0uNjA0Ni0yLjY0NjFzLjIwMTMtMS44NTguNjA0Ni0yLjYzNTdxLjYxNjMtMS4xNzcgMS42OTYtMS44NDdjLjcxOTktLjQ0NjcgMS41MjY1LS42Njk1IDIuNDE5My0uNjY5NXEuOTA4IDAgMS42OTYuMjkxNi43ODg4LjI4MTQgMS4zNzIuODEwMWMuMzk2My4zNDU1LjcwOTQuNzU2My45Mzk3IDEuMjMxM2gzLjE1NDFjLS4yNzM2LS45ODY1LS43NTI4LTEuODU3NC0xLjQzNjctMi42MTM3LS42NzctLjc1NjItMS41MTI2LTEuMzQzNi0yLjUwNjEtMS43NjA4LS45ODY2LS40MTcyLTIuMDY2My0uNjI2Ni0zLjI0MDQtLjYyNjYtMS40NDc3IDAtMi43NTc4LjM0MTQtMy45MzE4IDEuMDI1OS0xLjE3NDEuNjc2NC0yLjA5NTkgMS42MTMyLTIuNzY1MyAyLjgwODFxLTEuMDA0NCAxLjc4Mi0xLjAwNDYgMy45ODU3YzAgMS40NjkyLjMzNTEgMi44MDE4IDEuMDA0NiAzLjk5NjcuNjcgMS4xODc5IDEuNTkxOCAyLjEyMzYgMi43NjUzIDIuODA4MU0xNi45OTQxIDQzLjk5OThoMTZ2M2gtMTZ6Ii8+Cjwvc3ZnPgo=">DataGrip</a><div><strong>Mreža.</strong> Ubrzavaš duž jedne ose. <span>Razvojno okruženje za rad sa bazama podataka i SQL-om.</span></div></li><li><a href="https://www.jetbrains.com/go/" target="_blank" rel="noopener"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8cGF0aCBmaWxsPSIjMDBEODg2IiBkPSJtNDguMDUyNCA1OC4xODE2IDExLjg3NTUtLjAwMTdjMi4yNDkzIDAgNC4wNzIxLTEuODIzNCA0LjA3MjEtNC4wNzI3VjQyLjYwMDZhNC4wNzQgNC4wNzQgMCAwIDAtMS40MjItMy4wOTI0TDI2LjQxNzIgNi43OTg1YTQuMDc1IDQuMDc1IDAgMCAwLTIuNjUwNy0uOTgwNEg5Ljg5MWMtMi4yNDkzIDAtNC4wNzI3IDEuODIzNC00LjA3MjcgNC4wNzI3djExLjUwODRhNC4wNzQgNC4wNzQgMCAwIDAgMS40MjIgMy4wOTIzTDQ1LjQwMSA1Ny4yMDA3YTQuMDcyIDQuMDcyIDAgMCAwIDIuNjUxMy45ODA0eiIvPgogIDxwYXRoIGZpbGw9IiNEMjQ5RkMiIGQ9Ik01NC42NTA0IDBjLjMyNyAwIC42NDU5LjAzODguOTUyMS4xMTIzIDEuNTgxLjI4NTMgMi43NTMyIDEuMTY2NCAzLjE0NzUgMy4xMzc3TDYwLjI1IDE0Yy4wNDcyLjM3NzguMDc2NS43NDQ1LjA4OTggMS4xMDE2bDMuNjE5MiAyNS4zMzg4Yy4wMjY3LjE5MDkuMDQxLjM4MzYuMDQxLjU3NjJ2MTMuMDkyOGMtLjAwMDEgMi4yNDktMS44MjMyIDQuMDcyLTQuMDcyMyA0LjA3MjJINDkuNDgxNGMtNC4yMzEzIDAtNS41NDEyLTEuMTIxMy02LjA5NTctMi43ODQxbC00LjgwOTUtMTguMzIxMy0yMi41ODUtMjIuNTg1TDM2LjM4MjguNjg1NUMzNy4wNTIzLjIzOSAzNy45NDU1LjAwMDEgMzguNzUgMHoiLz4KICA8cGF0aCBmaWxsPSIjMDA3REZFIiBkPSJNNC4wNzI4IDY0QzEuODIzNCA2NCAwIDYyLjE3NjYgMCA1OS45MjczbC4wMDE1LTMyLjQ1MTJjMC0xLjM2MDguNjc5OC0yLjYzMiAxLjgxMi0zLjM4NzJsMTIuMDYzNC04LjE2NjkgMzMuMDA5MiAzMy43MDY0LTUuMTAyIDExLjkwMzNBNC4wNzMgNC4wNzMgMCAwIDEgMzguMDQwOSA2NHoiLz4KICA8cGF0aCBmaWxsPSIjMDAwIiBkPSJNNTIgMTJIMTJ2NDBoNDB6Ii8+CiAgPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTE5Ljc2NCAzMS42MjQ1YzEuMTc0LjY3NjUgMi40ODQ3IDEuMDE1NSAzLjkzMTggMS4wMTU1cTIuMDg0Ny4wMDAyIDMuNzU4OS0uOTI5M2MxLjEyMzEtLjYxOTcgMi4wMDUtMS40NjUxIDIuNjQ2MS0yLjUzODRxLjk3MjEtMS42MTk1Ljk3MjEtMy42MTgzdi0xLjE4NzloLTYuNDA1djIuMzIyMWgzLjUxNmMtLjA3MjIuNTYwNS0uMjc2MSAxLjA3MTgtLjYxMDYgMS41MzM5LS4zOTU4LjU0NjgtLjkzMjIuOTc2Mi0xLjYwOTIgMS4yODUyLS42NzAxLjMwOTYtMS40MTg4LjQ2NDYtMi4yNDY5LjQ2NDYtLjg5MjggMC0xLjY5ODgtLjIyMjctMi40MTkzLS42Njk1cy0xLjI4NTctMS4wNTgzLTEuNjk1OS0xLjgzNmMtLjQwMzQtLjc4NC0uNjA0Ny0xLjY2Ny0uNjA0Ny0yLjY0NjEgMC0uOTc5LjIwMTMtMS44NTguNjA0Ny0yLjYzNTdxLjYxNjItMS4xNzcgMS42OTU5LTEuODQ3Yy43MTk5LS40NDY3IDEuNTI2NS0uNjY5NSAyLjQxOTMtLjY2OTVxLjkwOCAwIDEuNjk2LjI5MTYuNzg4OC4yODE0IDEuMzcyLjgxMDFjLjM5NTguMzQ1NS43MDk0Ljc1NjMuOTM5NyAxLjIzMTRoMy4xNTQyYy0uMjczNy0uOTg2Ni0uNzUyOS0xLjg1NzUtMS40MzY4LTIuNjEzNy0uNjc3LS43NTYzLTEuNTEyNi0xLjM0MzYtMi41MDYxLTEuNzYwOC0uOTg2Ni0uNDE3Mi0yLjA2NjktLjYyNjctMy4yNDA0LS42MjY3LTEuNDQ3NyAwLTIuNzU4My4zNDE0LTMuOTMxOCAxLjAyNTktMS4xNzQxLjY3NjUtMi4wOTU5IDEuNjEzMy0yLjc2NTMgMi44MDgycS0xLjAwNDQgMS43ODE5LTEuMDA0NiAzLjk4NTZjMCAxLjQ2OTIuMzM1MSAyLjgwMTggMS4wMDQ2IDMuOTk2Ny42NyAxLjE4NzkgMS41OTE4IDIuMTIzNiAyLjc2NTMgMi44MDgxIi8+CiAgPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTM2LjE4MjkgMzEuNjI0NWMxLjE4MS42NzY1IDIuNDk1MSAxLjAxNTUgMy45NDIyIDEuMDE1NSAxLjQ1NDEgMCAyLjc2ODgtLjMzOSAzLjk0MjMtMS4wMTU1IDEuMTgxLS42ODQ1IDIuMTA2Mi0xLjYyMDIgMi43NzU3LTIuODA4MS42Njk1LTEuMTk0OSAxLjAwNDUtMi41Mjc1IDEuMDA0NS0zLjk5NjdxLS4wMDAxLTIuMjAzNy0xLjAwNDUtMy45ODU2Yy0uNjY5NS0xLjE5NDktMS41OTQ3LTIuMTMxNy0yLjc3NTctMi44MDgyQzQyLjg5MzkgMTcuMzQxNCA0MS41NzIzIDE3IDQwLjEyNTEgMTdzLTIuNzYxMi4zNDE0LTMuOTQyMiAxLjAyNTljLTEuMTczNS42NzY1LTIuMDk4OCAxLjYxMzMtMi43NzU4IDIuODA4MnEtMS4wMDQ0IDEuNzgxOS0xLjAwNDUgMy45ODU2YzAgMS40NjkyLjMzNSAyLjgwMTggMS4wMDQ1IDMuOTk2Ny42NzY1IDEuMTg3OSAxLjYwMjMgMi4xMjM2IDIuNzc1OCAyLjgwODFtNi4zNjIxLTIuMjQ2M2MtLjcxMjkuNDQ2OC0xLjUxNi42Njk1LTIuNDA4OS42Njk1cy0xLjY5OTQtLjIyMjctMi40MTkzLS42Njk1Yy0uNzEyOC0uNDUzNi0xLjI3NDctMS4wNzU2LTEuNjg1LTEuODY4NC0uNDAzMy0uNzk5MS0uNjA0Ni0xLjY5Ni0uNjA0Ni0yLjY4OTVzLjIwMTMtMS44ODU4LjYwNDYtMi42Nzg1cS42MTU2LTEuMTk4NSAxLjY4NS0xLjg2ODQgMS4wOC0uNjgwNSAyLjQxOTMtLjY4MDUgMS4zMzk0IDAgMi40MDg5LjY4MDUgMS4wNjkyLjY2OTkgMS42NzQgMS44Njg0LjYwNDggMS4xODgyLjYwNDcgMi42Nzg1YzAgLjk5MzUtLjIwMTQgMS44OTA0LS42MDQ3IDIuNjg5NXEtLjYwNDggMS4xODgyLTEuNjc0IDEuODY4NCIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0xNi45OTQxIDQ0aDE2djNoLTE2eiIvPgo8L3N2Zz4K">GoLand</a><div><strong>Samo napred.</strong> Ubrzanje raste dok se krećeš. <span>IDE za razvoj u programskom jeziku Go.</span></div></li><li><a href="https://www.jetbrains.com/idea/" target="_blank" rel="noopener"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8cGF0aCBmaWxsPSIjMDE3RUZFIiBkPSJNNTkuOTI3NCAwSDI1Ljk1OWE0LjA3MyA0LjA3MyAwIDAgMC0zLjc0MzQgMi40NjhMMTQgMjAuNWwzMiAzMCAxNi4xODY2LTEwLjU4ODZhNC4wNzIgNC4wNzIgMCAwIDAgMS44MTE3LTMuMzg3NGwuMDAxOC0zMi40NTEzQzY0LjAwMDEgMS44MjM0IDYyLjE3NjcgMCA1OS45Mjc0IDAiLz4KICA8cGF0aCBmaWxsPSIjRkUyODU3IiBkPSJNMTQuNTE5MyA1LjgxODRINC4wNzI3QzEuODIzNCA1LjgxODQgMCA3LjY0MTggMCA5Ljg5MXYxMy4wOTI3YzAgLjE5MjYuMDE0LjM4NTEuMDQwNy41NzZsNS4yNzcxIDM2Ljk0MzhjLjI4NjkgMi4wMDY3IDIuMDA1IDMuNDk2NyA0LjAzMiAzLjQ5NjdIMjUuMDIzYzIuMjQ5OSAwIDYuOTc3Mi0zLjQ5NjcgMTEuMjI3Mi02LjVsMTAuMjUtNy4yNWMwLS40Mzc1LTUuMzYxNS0yMS41ODUyLTUuNS0yMi4wMDAxTDIwLjYxMzkgOC42MDNjLTEuODYzOS0xLjg1MjgtMS44NjMzLTIuNzg0Ni02LjA5NDYtMi43ODQ2Ii8+CiAgPHBhdGggZmlsbD0iI0ZGODEwMCIgZD0ibTE5LjUwMiA0MC44NDcxIDE4LjA4MDQgMTYuMzU1YTQuMDc2IDQuMDc2IDAgMCAwIDIuNjUwOC45ODA0aDEzLjg3NTVjMi4yNDk0IDAgNC4wNzI4LTEuODIzNSA0LjA3MjgtNC4wNzI4VjQyLjYwMTNhNC4wNzUgNC4wNzUgMCAwIDAtMS40MjItMy4wOTI0TDM3LjY3OSAyMy4xNTQzeiIvPgogIDxwYXRoIGZpbGw9IiMwMDAiIGQ9Ik01MiAxMkgxMnY0MGg0MHoiLz4KICA8cGF0aCBmaWxsPSIjZmZmIiBkPSJNMTcgMjkuMzg1NmgyLjk3ODh2LTkuNzcxMkgxN1YxN2g4LjgzOXYyLjYxNDRoLTIuOTc4OHY5Ljc3MTJoMi45Nzg4VjMySDE3em0xMC4zMzg5LS4wODU0aDIuMTUzOGMuNDM1NCAwIC44MjMzLS4wOTI4IDEuMTYyNS0uMjc4NHEuNTA4OC0uMjc4NS43ODcyLS43ODczLjI3ODUtLjUwODYuMjc4NS0xLjE2MjVWMTdoMi45MjQ5djEwLjI3NDhxLS4wMDAyIDEuMzUwMi0uNjIxNiAyLjQyNzEtLjYyMTMgMS4wNzctMS43MTQzIDEuNjg3My0xLjA5My42MTEtMi40NTM0LjYxMDhoLTIuNTE3NnpNMTcgNDRoMTZ2M0gxN3oiLz4KPC9zdmc+Cg==">IntelliJ IDEA</a><div><strong>Navigacija.</strong> Brže se krećeš dijagonalno. <span>IDE za razvoj u Javi i Kotlinu i drugim jezicima JVM ekosistema.</span></div></li><li><a href="https://www.jetbrains.com/phpstorm/" target="_blank" rel="noopener"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8cGF0aCBmaWxsPSIjRkYyRDkwIiBkPSJNNTguMTgyNiAxNC41MTg2YzAgLjAwNDEtLjAwMS4wMDg1LS4wMDEuMDEyN3YxLjQxNmMwIC40NDc5LS4wNzQ1Ljg4OS0uMjE1OCAxLjMwNjYtLjM4OTEgMi4wNTc2LTEuMjc5NCAyLjg5NDUtMi40NTYgMy4zMTg0TDI0LjQ5MjIgNTYuNzU5OGE0LjA3NSA0LjA3NSAwIDAgMS0zLjA5MjggMS40MjE4SDkuODkxNmMtMi4yNDkyIDAtNC4wNzMtMS44MjMtNC4wNzMyLTQuMDcyMnYtMTMuODc2YzAtLjk3MjEuMzQ4LTEuOTEyMS45ODA0LTIuNjUwNGw3LjY4MDctOC40OTAyLTEwLjQwNTMuMDAyOUMxLjgyNDMgMjkuMDk2MyAwIDI3LjI3MjMgMCAyNS4wMjI1VjkuMzQ5NmMuMDAwMS0yLjAyNyAxLjQ5MDUtMy43NDU0IDMuNDk3LTQuMDMyMkw0MC40NDA1LjA0MUE0LjIgNC4yIDAgMCAxIDQxLjAxNjYgMGgxMy4wOTI4YzIuMjQ5MSAwIDQuMDczIDEuODIzMiA0LjA3MzIgNC4wNzIzeiIvPgogIDxwYXRoIGZpbGw9IiNEMjQ5RkMiIGQ9Ik0xNC40OTEyIDQ4LjAwOTguNjg1NSAyNy42MTg3Qy4yMzg3IDI2Ljk0OSAwIDI2LjA1NTYgMCAyNS4yNTF2LTE1LjVjMC0yLjI0OTIuNzUtNCAzLjI1LTQuNUwxNCAzLjc1MWM0LS41IDYuNzUwMiAxIDEwLjA0MTUgMi4zOTc0bDIyLjYxNzcgOS42OTM0eiIvPgogIDxwYXRoIGZpbGw9IiM3MzU3RkYiIGQ9Ik02NCA1OS45MjcyQzY0IDYyLjE3NjYgNjIuMTc2NiA2NCA1OS45MjcyIDY0bC0zMi40NTExLS4wMDE1YTQuMDcyIDQuMDcyIDAgMCAxLTMuMzg3Mi0xLjgxMmwtOC4xNjctMTIuMDYzNSAzMy43MDY1LTMzLjAwOTIgMTEuOTAzMyA1LjEwMkE0LjA3MyA0LjA3MyAwIDAgMSA2NCAyNS45NTl6Ii8+CiAgPHBhdGggZmlsbD0iIzAwMCIgZD0iTTUyIDEySDEydjQwaDQweiIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0yMy4yOTIyIDE3LjMyODJoLTYuMjk2OXYxNC42NzA1aDIuODYwN3YtNS41NDM2aDMuMzUzMmMxLjA0NzUgMCAxLjk2NjUtLjE4ODYgMi43NTU4LS41NjU5Ljc5NjYtLjM4MzkgMS40MDc5LS45MjIzIDEuODM0LTEuNjEzOS40MzI4LS42OTE2LjY0OTUtMS41MDkuNjQ5NS0yLjQxcS0uMDAwMS0xLjM1MTQtLjYzOTQtMi4zNzg2Yy0uNDE5NC0uNjg0OS0xLjAyLTEuMjE1NC0xLjgwMjYtMS41OTI2cS0xLjE3NC0uNTY1OC0yLjcxNDMtLjU2NTltMS4wNjgzIDYuNDg2OGMtLjM1NjQuMTc0NS0uNzc1Mi4yNjIxLTEuMjU3NC4yNjIxaC0zLjI0ODd2LTQuMzY5N2gzLjI0ODdjLjQ4MjIgMCAuOTAxLjA5MDMgMS4yNTc0LjI3MjIuMzYzMy4xNzQuNjQyMy40MjU1LjgzODIuNzU0NS4xOTU5LjMyMDYuMjkzNi43MTI0LjI5MzYgMS4xNTI1cy0uMDk4My44MjgxLS4yOTM2IDEuMTYzMmMtLjE5NTQuMzI5LS40NzQ5LjU4MzMtLjgzODIuNzY1MiIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0zMi4xNDI0IDMxLjY3NDNjLjg1OTQuMzgzOSAxLjgyNjcuNTc2NSAyLjkwMjkuNTc2NXExLjYyMzMgMCAyLjkxMjQtLjU3NmMuODU5NS0uMzg0IDEuNTI5Ny0uOTE4NCAyLjAxMi0xLjYwMzNxLjcyMzItMS4wMzc0LjcyMy0yLjM1NzhjMC0uNzEyNC0uMTUzOC0xLjM2ODYtLjQ2MDktMS45Njk4LS4zMDctLjYwOC0uNzQzOC0xLjExNDktMS4zMDk3LTEuNTE5Ny0uNTU4NS0uNDA0OC0xLjIwNDctLjY3NDItMS45Mzg0LS44MDY3bC0yLjkxMy0uNTQ1MWMtLjQ2MTQtLjA5MDQtLjgyMTMtLjI3MjgtMS4wNzk1LS41NDUxLS4yNTg4LS4yNzktLjM4NzktLjYyMi0uMzg3OS0xLjAyNjggMC0uMzQ5Ny4xMDQ5LS42NTYyLjMxNDMtLjkyMjNxLjMxNDItLjQwOTQuODgwMy0uNjM5NGMuMzc3Mi0uMTUzMy43OTMyLS4yMzA3IDEuMjY4MS0uMjMwN3MuOTAxLjA3OTcgMS4yNzgzLjI0MDhjLjM3NzIuMTUzMy42NzA4LjM3MDUuODgwMi42NDk1LjIxNjcuMjc5LjMyNTEuNjAxMi4zMjUxLjk2MzloMi44NjA3Yy0uMDA2Ny0uODM4MS0uMjQ0Mi0xLjU3OC0uNzEyMy0yLjIyMTQtLjQ2MDktLjY1MDEtMS4xMDAzLTEuMTU3LTEuOTE3Ny0xLjUxOTYtLjgxMDYtLjM2MzItMS43MzI0LS41NDUxLTIuNzQ1Ny0uNTQ1MXMtMS45MjUuMTg0Ny0yLjczNS41NTUyYy0uODAzOS4zNzEtMS40MzYuODg3LTEuODk2OSAxLjU1MTEtLjQ1NDIuNjY0MS0uNjgxIDEuNDIxNC0uNjgxIDIuMjc0MXEwIDEuMDM3NC40MTk0IDEuODg2MmMuMjc5NS41NTkyLjY3NzUgMS4wMjY4IDEuMTk0NiAxLjQwNHEuNzg1Ni41NTU5IDEuODQ0MS43NTQ1bDMuMDA3My41NzY2cS43NDM3LjE0NzIgMS4xNjMyLjYyODdjLjI4NjMuMzE0NC40Mjk0LjcwNjIuNDI5NCAxLjE3MzlxLjAwMDEuNTY1Ny0uMzQ1OCAxLjAwNTljLS4yMzAxLjI5MzYtLjU1MTguNTIzOC0uOTYzOS42OTE3LS40MDUzLjE2MTEtLjg2NjIuMjQwOC0xLjM4MzIuMjQwOC0uNTQ0NSAwLTEuMDM0MS0uMDkwNC0xLjQ2NjktLjI3MjMtLjQyNjYtLjE4MTktLjc2NTEtLjQzMzQtMS4wMTY2LS43NTQ1LS4yNDQyLS4zMjg0LS4zNjY2LS43MDE3LS4zNjY2LTEuMTIxaC0yLjg3MTVjLjAxNDEuODk0OC4yNjU2IDEuNjkwOC43NTQ1IDIuMzg5Mi40ODkuNjkxNiAxLjE2MzIgMS4yMyAyLjAyMjcgMS42MTRNMTYuOTk0MSA0My45OTk1aDE2djNoLTE2eiIvPgo8L3N2Zz4K">PhpStorm</a><div><strong>Server sprint.</strong> Brži vodoravni korak. <span>IDE za razvoj u programskom jeziku PHP.</span></div></li><li><a href="https://www.jetbrains.com/rider/" target="_blank" rel="noopener"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8cGF0aCBmaWxsPSIjMDA3REZFIiBkPSJNNDguMDUyNyA1OC4xODE2Yy0uNDQ3OSAwLS44ODktLjA3NDUtMS4zMDY2LS4yMTU4LTIuMDU3NS0uMzg5MS0yLjg5NDQtMS4yNzk1LTMuMzE4NC0yLjQ1Nkw3LjI0MDIgMjQuNDkyMmE0LjA3NSA0LjA3NSAwIDAgMS0xLjQyMTgtMy4wOTI4VjkuODkwNmMuMDAwMi0yLjI0OSAxLjgyMzItNC4wNzIgNC4wNzIyLTQuMDcyMmgxMy44NzZjLjk3MjEgMCAxLjkxMjEuMzQ4IDIuNjUwNC45ODA0bDguNDkwMiA3LjY4MDctLjAwMjktMTAuNDA1M0MzNC45MDM3IDEuODI0MyAzNi43Mjc2IDAgMzguOTc3NSAwaDE1LjY3MjljMi4wMjcuMDAwMSAzLjc0NTQgMS40OTA1IDQuMDMyMiAzLjQ5N2w1LjI3NjQgMzYuOTQzNGMuMDI2OC4xOTA5LjA0MS4zODM2LjA0MS41NzYydjEzLjA5MjhjLS4wMDAxIDIuMjQ5LTEuODIzMiA0LjA3Mi00LjA3MjMgNC4wNzIyeiIvPgogIDxwYXRoIGZpbGw9IiNGRUI2MDEiIGQ9Ik0xNS45OTIyIDE0LjQ5MjIgMzYuMzgzMy42ODY1QzM3LjA1My4yMzk3IDM3Ljk0NjMuMDAxIDM4Ljc1MS4wMDFoMTUuNWMyLjI0OTIgMCA0IC43NSA0LjUgMy4yNWwxLjUgMTAuNzVjLjQ5OTkgNC0xLjAwMDEgNi43NTAyLTIuMzk3NSAxMC4wNDE1bC05LjY5MzMgMjIuNjE3N3oiLz4KICA8cGF0aCBmaWxsPSIjRkUyODU3IiBkPSJNNC4wNzI4IDY0QzEuODIzNCA2NCAwIDYyLjE3NjYgMCA1OS45MjcybC4wMDE1LTMyLjQ1MTFjMC0xLjM2MDkuNjc5OC0yLjYzMiAxLjgxMi0zLjM4NzJsMTIuMDYzNC04LjE2NyAzMy4wMDkzIDMzLjcwNjUtNS4xMDIgMTEuOTAzM0E0LjA3MyA0LjA3MyAwIDAgMSAzOC4wNDEgNjR6Ii8+CiAgPHBhdGggZmlsbD0iIzAwMCIgZD0iTTUyIDEySDEydjQwaDQweiIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik00My40NDg1IDIwLjY0M2MtLjYzNi0xLjEzODItMS41MTgyLTIuMDM1OS0yLjY0NjYtMi42Nzg3UTM5LjExOTcgMTcgMzYuOTg3OSAxN2gtNS43MTA0djE0Ljk5OTRoNS43MTA0cTIuMTMxOCAwIDMuODE0LS45NjQyYzEuMTI4NC0uNjQyOSAyLjAxMDYtMS41MjY4IDIuNjQ2Ni0yLjY2NS42MzUzLTEuMTUxOS45NTMzLTIuNDM3Ni45NTMzLTMuODcwMnMtLjMxOC0yLjcxODktLjk1MzMtMy44NTdtLTIuNTkyNiA2LjUwODdjLS4zNjQ1Ljc1MDItLjg4MjIgMS4zMjUzLTEuNTUzOCAxLjcxMzktLjY3MTUuNDAyMy0xLjQ1MzguNjAyNi0yLjM0NjMuNjAyNmgtMi43NTMzdi05LjkzN2gyLjc1MzNxMS4zMzg5LjAwMDEgMi4zNDYzLjYwMjFjLjY3MTYuMzg4NSAxLjE4OTMuOTY0OCAxLjU1MzggMS43MTQ0LjM2NDQuNzUwMi41NDY0IDEuNjMzNS41NDY0IDIuNjUxN3EuMDAwMSAxLjUyNzEtLjU0NjQgMi42NTIzbS0yMC44MzYyLS44MTY3aDIuNTI0M0wyNS43NzMyIDMyaDMuMzUzNmwtMy41NzEyLTYuMDA4M2MuMDczMi0uMDIzMy4xNDc5LS4wNDQ2LjIyMjUtLjA2NTkuMTY4MS0uMDQ4MS4zMzYyLS4wOTYyLjQ4ODEtLjE2NjUuODE0NC0uNDAxOCAxLjQzOTUtLjk1MTEgMS44NzUxLTEuNjYwNS40NDI2LS43MS42NjQxLTEuNTI2Ny42NjQxLTIuNDY0NnMtLjIxODEtMS43Mjc2LS42NTM3LTIuNDIzOWMtLjQyODgtLjY5NjItMS4wNDI5LTEuMjQ1NS0xLjg0My0xLjYzMzUtLjgwMDEtLjM4ODUtMS43MjU0LS41NzYyLTIuNzc1Mi0uNTc2MmgtNi40MzkzVjMyaDIuOTI1em0wLTYuODk3NGgzLjMyMTZjLjQ5MyAwIC45MjEyLjA5NDIgMS4yODU2LjI2ODEuMzcxNC4xODc3LjY1NzIuNDQxOS44NTcuNzc3MS4xOTk3LjMzNDYuMzAwMi43MjMyLjMwMDIgMS4xNzg0cy0uMDk5OS44NDM3LS4zMDAyIDEuMTkyMWMtLjIwMDMuMzM0Ni0uNDg1Ni41ODk1LS44NTcuNzc2Ni0uMzY0NC4xODcxLS43OTI2LjI2OC0xLjI4NTYuMjY4aC0zLjMyMTZ6Ii8+CiAgPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTE2Ljk5NDEgNDRoMTZ2M2gtMTZ6Ii8+Cjwvc3ZnPgo=">Rider</a><div><strong>Vožnja.</strong> Brži uspravni korak. <span>Višeplatformski IDE za razvoj na .NET platformi.</span></div></li><li><a href="https://www.jetbrains.com/ruby/" target="_blank" rel="noopener"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8cGF0aCBmaWxsPSIjNzI1NkZGIiBkPSJNNTkuOTI3MyAwSDI1Ljk1ODlhNC4wNzMgNC4wNzMgMCAwIDAtMy43NDM0IDIuNDY4TDYuMTQ3NCAzOS45NTg5QzQuNzUgNDMuMjUwMSAzLjUgNDYuMDAwMSA0IDUwLjAwMDFsMS43NSAxMC44ODRjLjUgMi41IDIuNzUwNyAzLjExNiA1IDMuMTE2aDE0LjUwMDFjLjgwNDYgMCAxLjY5OC0uMjM4NSAyLjM2NzYtLjY4NTNsMzQuNTY4OC0yMy40MDM0YTQuMDcyIDQuMDcyIDAgMCAwIDEuODExNy0zLjM4NzRMNjQgNC4wNzI3QzY0IDEuODIzNCA2Mi4xNzY2IDAgNTkuOTI3MyAwIi8+CiAgPHBhdGggZmlsbD0iI0ZFMjg1NyIgZD0iTTE0LjUxOTMgNS44MTg0SDQuMDcyN0MxLjgyMzQgNS44MTg0IDAgNy42NDE4IDAgOS44OTF2MTMuMDkyN2MwIC4xOTI2LjAxNC4zODUxLjA0MDcuNTc2bDUuMjc3MSAzNi45NDM4Yy4yODY5IDIuMDA2NyAyLjAwNSAzLjQ5NjcgNC4wMzIgMy40OTY3aDE1LjQwMDNjNCAwIDUuMjUtMS43NSA3LjUtMy4yNWw3LjI1LTUuMjVjMC0uNDM3NS4xMzg1LTMwLjU4NTIgMC0zMS4wMDAxTDIwLjYxMzkgOC42MDNDMTguNSA2Ljc1MDIgMTcuOTgxNCA1LjgxODQgMTMuNzUgNS44MTg0eiIvPgogIDxwYXRoIGZpbGw9IiNGRjgxMDAiIGQ9Im0xOS41MDIgNDAuODQ3MSAxOC4wODA0IDE2LjM1NWE0LjA3NiA0LjA3NiAwIDAgMCAyLjY1MDguOTgwNGgxMy44NzU1YzIuMjQ5MyAwIDQuMDcyOC0xLjgyMzUgNC4wNzI4LTQuMDcyOFY0Mi42MDEzYTQuMDc0IDQuMDc0IDAgMCAwLTEuNDIyLTMuMDkyM0wzOC4xNzkgMjMuMTU0M2MtMS4xNzk1Ljg0NjMtMTQuNDI5NSAxMS44NDYzLTE4LjY3NyAxNy42OTI4Ii8+CiAgPHBhdGggZmlsbD0iIzAwMCIgZD0iTTUyIDEySDEydjQwaDQweiIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Im00MS44OTUzIDE3LTIuOTc4MyA5Ljg0NjQtLjIyNSAxLjI4NTctLjI1NzItMS4yODU3TDM1LjM0OTIgMTdoLTQuMDcxMXYxNWgyLjg4MThWMjEuMjk2N2wtLjA0My0uNzA3MUwzNy41NjcgMzJoMi4xMjE0bDMuNDkyNS0xMS40ODU2LS4wNDI0Ljc4MjNWMzJoMi44OTI4VjE3em0tMTUuNjI5MSA4Ljc1MzZjLjgxNDUtLjM5MjUgMS40Mzg5LS45NDMgMS44NzUxLTEuNjUwMS40NDI2LS43MTQuNjY0MS0xLjUzNTkuNjY0MS0yLjQ2NDZzLS4yMTgxLTEuNzMxNy0uNjUzNy0yLjQzMTljLS40Mjg4LS43MDAyLTEuMDQyOS0xLjI0MjYtMS44NDMtMS42Mjgzcy0xLjcyNDgtLjU3ODYtMi43NzUxLS41Nzg2aC02LjQzOTR2MTQuOTk5NGgyLjkyNXYtNS42Njc5aDIuNTIwMmwzLjIzMzggNS42Njc5aDMuMzUzNmwtMy41NzQ2LTYuMDA5NGMuMDcxNC0uMDIyNy4xNDQtLjA0MzUuMjE2Ny0uMDY0NC4xNzE1LS4wNDkxLjM0MjktLjA5ODMuNDk3My0uMTcyMW0tNi4yNDU5LTYuMzIxNmgzLjMyMTVjLjQ5MzEgMCAuOTIxMy4wOTI0IDEuMjg1Ny4yNzg0LjM3MTQuMTc3OS42NTcyLjQzNTYuODU3Ljc3MTQuMTk5Ny4zMjc3LjMwMDEuNzIxNS4zMDAxIDEuMTc4MyAwIC40NTY5LS4wOTk4Ljg0NjYtLjMwMDEgMS4xODkzLS4xOTk4LjMzNjMtLjQ4NTYuNTk1OC0uODU3Ljc4MjMtLjM2NDQuMTc3OS0uNzkyNi4yNjgtMS4yODU3LjI2OGgtMy4zMjE1em0tMy4wMjYyIDI0LjU2ODFoMTZ2M2gtMTZ6Ii8+Cjwvc3ZnPgo=">RubyMine</a><div><strong>Rudarski zalet.</strong> Kratko ubrzaš čim pokupiš ikonu. <span>IDE za razvoj u Rubyju, uključujući aplikacije zasnovane na Railsu.</span></div></li><li><a href="https://www.jetbrains.com/rust/" target="_blank" rel="noopener"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8cGF0aCBmaWxsPSIjMjFENzg5IiBkPSJtNS44MTgzNiA0OC4wNTI0LjAwMTc0IDExLjg3NTVDNS44MjAxIDYyLjE3NzIgNy42NDM1MiA2NCA5Ljg5MjgyIDY0SDIxLjM5OTRjMS4xODg3IDAgMi4zMTg2LS41MTk2IDMuMDkyNC0xLjQyMmwzMi43MDk3LTM2LjE2MDhjLjYzMjUtLjczODMuOTgwNC0xLjY3ODUuOTgwNC0yLjY1MDdWOS44OTEwMmMwLTIuMjQ5MzEtMS44MjM0LTQuMDcyNzItNC4wNzI3LTQuMDcyNzJINDIuNjAwOGMtMS4xODg2IDAtMi4zMTg1LjUxOTU3LTMuMDkyMyAxLjQyMTk3TDYuNzk5MyA0NS40MDExYy0uNjMzMDEuNzM4My0uOTgwOTQgMS42Nzg1LS45ODA5NCAyLjY1MTMiLz4KICA8cGF0aCBmaWxsPSIjMjFENzg5IiBkPSJNNS44MTgzNiA0OS40ODA4djEwLjQ0NjVDNS44MTgzNiA2Mi4xNzY2IDcuNjQxNzcgNjQgOS44OTEwOCA2NEgyMi45ODM3Yy4xOTI2IDAgLjM4NTItLjAxNC41NzYtLjA0MDdsMzYuOTQzNi01LjI3NzFjMi4wMDY3LS4yODY4IDMuNDk2OC0yLjAwNDkgMy40OTY4LTQuMDMydi0xNS42NzNjMC0yLjI0OTktMS44MjQtNC4wNzMzLTQuMDczOS00LjA3MjdsLTE4LjUzODUuMDA0N2MtLjQzNzUgMC0uODcyMS4wNzA0LTEuMjg2OS4yMDg4TDguNjAyOTMgNDMuMzg2MmMtMS42NjI4My41NTQ1LTIuNzg0NTcgMS44NjMzLTIuNzg0NTcgNi4wOTQ2Ii8+CiAgPHBhdGggZmlsbD0iI0ZDODAxRCIgZD0ibTIxLjIxMjkgNDkuODE4NCAxOC43NDUzIDguMDM0YzMuMjkxMyAxLjM5NzQgNi4wNDEzIDIuODk3NCAxMC4wNDEyIDIuMzk3NWwxMC43NS0xLjUwMDFjMi41LS41IDMuMjUtMi4yNTA3IDMuMjUtNC41di0xNS41YzAtLjgwNDYtLjIzODUtMS42OTgtLjY4NTQtMi4zNjc3TDUxLjYxMjQgMTkuMDk3OHoiLz4KICA8cGF0aCBmaWxsPSIjRkUyODU3IiBkPSJtLS4wMDAwMDIgNC4wNzI3Mi4wMDAwMDEgMzMuOTY4MThjMCAxLjYyOTEuOTcxMDUzIDMuMTAxNyAyLjQ2ODA3MSAzLjc0MzRsMTguNzQ1MjMgOC4wMzQxIDMwLjM5OTUtMzAuNzIwNkwzOS45MTEyIDEuODEzNTNDMzkuMTU2LjY4MTMxMSAzNy44ODQ3LjAwMTc1IDM2LjUyMzguMDAxNzVMNC4wNzI3Mi4wMDAwMDNjLTIuMjQ5MzEgMC00LjA3MjcyMiAxLjgyMzQxNi00LjA3MjcyMiA0LjA3MjcxNiIvPgogIDxwYXRoIGZpbGw9IiMwMDAiIGQ9Ik01MiAxMkgxMnY0MGg0MHoiLz4KICA8cGF0aCBmaWxsPSIjZmZmIiBkPSJNMjAuMDE5OCAyNi4zMzQ3aDIuNTI0NEwyNS43NzM1IDMyaDMuMzUzOGwtMy41NzEzLTYuMDA4NWE4IDggMCAwIDEgLjIyMjQtLjA2NTljLjE2ODEtLjA0ODEuMzM2My0uMDk2Mi40ODgxLS4xNjY2LjgxNDUtLjQwMTcgMS40MzktLjk1MTEgMS44NzUzLTEuNjYwNS40NDI1LS43MS42NjQxLTEuNTI2OC42NjQxLTIuNDY0N3MtLjIxODEtMS43Mjc3LS42NTM4LTIuNDIzOWMtLjQyODgtLjY5NjMtMS4wNDI5LTEuMjQ1Ni0xLjg0MzEtMS42MzQyUzI0LjU4NDIgMTcgMjMuNTMzOCAxN2gtNi40Mzk2djE1aDIuOTI1MXptMC02Ljg5N2gzLjMyMTdjLjQ5MzEgMCAuOTIxMy4wOTM2IDEuMjg1Ny4yNjgxLjM3MTQuMTg3MS42NTczLjQ0MTkuODU3Ni43NzcyLjE5OTcuMzM0Ni4zMDAyLjcyMzIuMzAwMiAxLjE3ODRzLS4wOTk5Ljg0MzctLjMwMDIgMS4xOTIxYy0uMjAwMy4zMzQ3LS40ODU2LjU4OTUtLjg1NzYuNzc2Ni0uMzY0NC4xODc3LS43OTI2LjI2ODEtMS4yODU3LjI2ODFoLTMuMzIxN3pNNDMuNTY3MSAzMmwtMy41NzE0LTYuMDA4NWE4IDggMCAwIDEgLjIyMjUtLjA2NTljLjE2ODEtLjA0ODEuMzM2My0uMDk2Mi40ODgxLS4xNjY2LjgxNDUtLjQwMTcgMS40Mzk2LS45NTExIDEuODc1My0xLjY2MDUuNDQyNS0uNzEuNjY0MS0xLjUyNjguNjY0MS0yLjQ2NDdzLS4yMTgyLTEuNzI3Ny0uNjUzOC0yLjQyMzljLS40Mjg4LS42OTYzLTEuMDQzLTEuMjQ1Ni0xLjg0MzEtMS42MzQyUzM5LjAyNCAxNyAzNy45NzM2IDE3SDMxLjUzNHYxNWgyLjkyNTF2LTUuNjY1M2gyLjUyNDRMNDAuMjEyNyAzMnptLTkuMTA2OS0xMi41NjIzaDMuMzIxN2MuNDkzIDAgLjkyMTIuMDkzNiAxLjI4NTcuMjY4MS4zNzE0LjE4NzEuNjU3Mi40NDE5Ljg1Ny43NzcyLjE5OTcuMzM0Ni4zMDAyLjcyMzIuMzAwMiAxLjE3ODRzLS4wOTk5Ljg0MzctLjMwMDIgMS4xOTIxYy0uMjAwNC4zMzQ3LS40ODU2LjU4OTUtLjg1Ny43NzY2LS4zNjQ1LjE4NzctLjc5MjcuMjY4MS0xLjI4NTcuMjY4MWgtMy4zMjE3eiIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0xNi45OTQxIDQ0aDE2djNoLTE2eiIvPgo8L3N2Zz4K">RustRover</a><div><strong>Rover.</strong> Ujednačen brži korak i širi domet skupljanja. <span>IDE za razvoj u programskom jeziku Rust.</span></div></li></ul></details>
+      <p class="sr-only" id="announcer" aria-live="polite" aria-atomic="true">Igra spremna.</p>
+    </main>
+
+    <script>let cb; window.requestAnimationFrame = f => (cb = f, 1);</script><script>
+var LuckyPowers = (function () {
+  "use strict";
+
+  const BASE_SPEED = 250;
+  const AIR_SPEED = 350;
+  const CLION_CHARGE_SPEED = 510;
+  const CLION_CHARGE_SECONDS = 0.45;
+  const PYCHARM_SWAY = 0.16;
+  const PYCHARM_SWAY_RATE = 12;
+  const clionCharges = new WeakMap();
+
+  function step(player, dx, dy, elapsed, delta) {
+    const result = { dx, dy, speed: BASE_SPEED };
+    if (!player || typeof player !== "object") return result;
+
+    const active = Number.isFinite(player.powerUntil) && elapsed < player.powerUntil;
+    if (player.power !== "CLion" || !active) clionCharges.delete(player);
+
+    if (!active || (dx === 0 && dy === 0)) return result;
+
+    if (player.power === "Air") {
+      result.speed = AIR_SPEED;
+    } else if (player.power === "PyCharm") {
+      const directionLength = Math.hypot(dx, dy);
+      if (directionLength > 0) {
+        const sway = PYCHARM_SWAY * Math.sin((elapsed - Math.max(0, delta) / 2) * PYCHARM_SWAY_RATE);
+        result.dx += (-dy / directionLength) * sway;
+        result.dy += (dx / directionLength) * sway;
+      }
+    } else if (player.power === "CLion") {
+      let charge = clionCharges.get(player);
+      if (!charge || charge.powerUntil !== player.powerUntil) {
+        charge = {
+          powerUntil: player.powerUntil,
+          endsAt: Math.min(player.powerUntil, elapsed - Math.max(0, delta) + CLION_CHARGE_SECONDS),
+        };
+        clionCharges.set(player, charge);
+      }
+      if (elapsed < charge.endsAt) result.speed = CLION_CHARGE_SPEED;
+    }
+
+    const age = elapsed - player.powerSince;
+    const others = {
+      WebStorm: Math.sin(age * 11) > 0 ? 360 : 244,
+      "IntelliJ IDEA": dx && dy ? 340 : 250,
+      DataGrip: dx && dy ? 250 : 342,
+      GoLand: 255 + Math.min(95, age * 60),
+      PhpStorm: Math.abs(dx) > Math.abs(dy) ? 344 : 250,
+      Rider: Math.abs(dy) > Math.abs(dx) ? 344 : 250,
+      RubyMine: age < .8 ? 415 : 267,
+      RustRover: 280,
+      Junie: 295,
+    };
+    if (Object.hasOwn(others, player.power)) result.speed = others[player.power];
+    return result;
+  }
+
+  function kind(name) {
+    switch (name) {
+      case "Air":
+        return "Ubrzanje";
+      case "PyCharm":
+        return "Zmijasto kretanje";
+      case "CLion":
+        return "Kratak juriš";
+      default:
+        return "Osnovno kretanje";
+    }
+  }
+
+  return Object.freeze({ step, kind });
+})();
+(function () {
+  "use strict";
+
+  const STYLE_TEXT = `
+    .lucky-puzzle {
+      --lp-ink: #171714;
+      --lp-paper: #f4eddd;
+      --lp-coral: #ed594b;
+      --lp-blue: #2857d8;
+      color: var(--lp-ink);
+      font: 700 1rem/1.4 "Avenir Next", Avenir, "Segoe UI", sans-serif;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    .lucky-puzzle * { box-sizing: border-box; }
+    .lucky-puzzle h2 { margin: 0 0 .35rem; font-size: clamp(1.35rem, 4vw, 2rem); line-height: 1.1; }
+    .lucky-puzzle p { margin: 0 0 1rem; }
+    .lucky-puzzle .lp-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: clamp(.35rem, 1.5vw, .7rem);
+    }
+    .lucky-puzzle .lp-tile {
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: .35rem;
+      min-width: 0;
+      min-height: clamp(88px, 16vw, 132px);
+      padding: .55rem .3rem;
+      border: 2px solid var(--lp-ink);
+      border-radius: 6px;
+      color: var(--lp-ink);
+      background: #fffaf0;
+      box-shadow: 3px 3px 0 var(--lp-ink);
+      cursor: pointer;
+      font: inherit;
+      text-align: center;
+      touch-action: manipulation;
+      transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+    }
+    .lucky-puzzle .lp-tile:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--lp-ink); }
+    .lucky-puzzle .lp-tile:focus-visible { outline: 4px solid var(--lp-blue); outline-offset: 3px; }
+    .lucky-puzzle .lp-tile[aria-pressed="true"] { border-color: var(--lp-blue); background: #e9efff; box-shadow: 3px 3px 0 var(--lp-blue); }
+    .lucky-puzzle .lp-tile.lp-wildcard { border-color: #9a6a00; background: #fff1bd; }
+    .lucky-puzzle .lp-tile.lp-wildcard[aria-pressed="true"] { border-color: var(--lp-blue); background: #e9efff; }
+    .lucky-puzzle .lp-tile.lp-solved { border-color: #18764b; background: #e5f5e9; box-shadow: 3px 3px 0 #18764b; }
+    .lucky-puzzle .lp-tile.lp-decoy { border-style: dashed; color: #56544e; background: transparent; box-shadow: none; }
+    .lucky-puzzle .lp-tile:disabled { cursor: default; }
+    .lucky-puzzle .lp-image { display: block; width: clamp(36px, 8vw, 58px); height: clamp(36px, 8vw, 58px); object-fit: contain; }
+    .lucky-puzzle .lp-kodee { width: clamp(40px, 9vw, 64px); height: clamp(40px, 9vw, 64px); object-fit: contain; }
+    .lucky-puzzle .lp-fallback { display: grid; width: 52px; height: 52px; place-items: center; border: 2px solid currentColor; border-radius: 50%; color: var(--lp-coral); font-size: 1.25rem; font-weight: 1000; }
+    .lucky-puzzle .lp-name { overflow-wrap: anywhere; font-size: clamp(.62rem, 1.6vw, .82rem); font-weight: 900; line-height: 1.15; }
+    .lucky-puzzle .lp-status { min-height: 1.5em; margin: .85rem 0 0; font-weight: 800; }
+    @media (max-width: 420px) {
+      .lucky-puzzle .lp-grid { gap: .3rem; }
+      .lucky-puzzle .lp-tile { min-height: 82px; padding: .4rem .15rem; box-shadow: 2px 2px 0 var(--lp-ink); }
+      .lucky-puzzle .lp-name { font-size: .58rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .lucky-puzzle .lp-tile { transition: none; }
+    }
+  `;
+
+  function mount(root, products, mascotUrl, onSolved) {
+    if (!root || typeof root.appendChild !== "function") {
+      throw new TypeError("LuckyPuzzle.mount requires a DOM root element.");
+    }
+
+    const validProducts = (Array.isArray(products) ? products : []).filter((product) =>
+      product && typeof product.name === "string" && product.name.trim() &&
+      typeof product.src === "string" && product.src.trim()
+    );
+    const uniqueProducts = validProducts.filter((product, index, list) =>
+      list.findIndex((item) => item.name.toLowerCase() === product.name.toLowerCase()) === index
+    );
+    const targetProduct = uniqueProducts[0] || { name: "JetBrains", src: "" };
+    const fillerProducts = uniqueProducts;
+    const tiles = [];
+    const priorProducts = [];
+    let fillerCursor = 0;
+
+    for (let index = 0; index < 15; index += 1) {
+      if (index === 7) {
+        tiles.push({ isWildcard: true });
+        priorProducts.push(null);
+        continue;
+      }
+
+      if (index === 6 || index === 8) {
+        tiles.push({ product: targetProduct });
+        priorProducts.push(targetProduct.name);
+        continue;
+      }
+
+      if (uniqueProducts.length < 2) {
+        tiles.push({ isDecoy: true });
+        priorProducts.push(null);
+        continue;
+      }
+
+      const choices = (index === 5 || index === 9) && uniqueProducts.length > 1
+        ? fillerProducts.filter((candidate) => candidate !== targetProduct)
+        : fillerProducts;
+      let product = choices[fillerCursor % choices.length];
+      for (let attempt = 0; attempt < choices.length; attempt += 1) {
+        const candidate = choices[(fillerCursor + attempt) % choices.length];
+        const last = priorProducts[priorProducts.length - 1];
+        const beforeLast = priorProducts[priorProducts.length - 2];
+        if (!(index % 5 >= 2 && last === candidate.name && beforeLast === candidate.name)) {
+          product = candidate;
+          fillerCursor += attempt;
+          break;
+        }
+      }
+      fillerCursor += 1;
+      tiles.push({ product });
+      priorProducts.push(product.name);
+    }
+
+    const container = document.createElement("section");
+    container.className = "lucky-puzzle";
+
+    const style = document.createElement("style");
+    style.textContent = STYLE_TEXT;
+    container.appendChild(style);
+
+    const heading = document.createElement("h2");
+    heading.textContent = "Složi Kodee trojku";
+    container.appendChild(heading);
+
+    const instructions = document.createElement("p");
+    instructions.textContent = "Izaberi tri susedna polja u istom redu. Kodee može da zameni bilo koji proizvod.";
+    container.appendChild(instructions);
+
+    const grid = document.createElement("div");
+    grid.className = "lp-grid";
+    grid.setAttribute("role", "group");
+    grid.setAttribute("aria-label", "Slagalica, 3 reda i 5 kolona");
+    container.appendChild(grid);
+
+    const status = document.createElement("p");
+    status.className = "lp-status";
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
+    status.textContent = "Potraži isti proizvod sa obe strane Kodeeja.";
+    container.appendChild(status);
+
+    const buttons = [];
+    tiles.forEach((tile, index) => {
+      const row = Math.floor(index / 5) + 1;
+      const column = (index % 5) + 1;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "lp-tile";
+      button.dataset.tileIndex = String(index);
+      button.setAttribute("aria-pressed", "false");
+
+      if (tile.isWildcard) {
+        button.classList.add("lp-wildcard");
+        button.setAttribute("aria-label", `Red ${row}, kolona ${column}: Kodee džoker`);
+        if (typeof mascotUrl === "string" && mascotUrl.trim()) {
+          const image = document.createElement("img");
+          image.className = "lp-kodee";
+          image.src = mascotUrl;
+          image.alt = "";
+          image.draggable = false;
+          button.appendChild(image);
+        } else {
+          const fallback = document.createElement("span");
+          fallback.className = "lp-fallback";
+          fallback.setAttribute("aria-hidden", "true");
+          fallback.textContent = "✦";
+          button.appendChild(fallback);
+        }
+
+        const name = document.createElement("span");
+        name.className = "lp-name";
+        name.textContent = "Kodee · Džoker";
+        button.appendChild(name);
+      } else if (tile.isDecoy) {
+        button.classList.add("lp-decoy");
+        button.setAttribute("aria-label", `Red ${row}, kolona ${column}: unmatched decoy tile`);
+
+        const mark = document.createElement("span");
+        mark.className = "lp-fallback";
+        mark.setAttribute("aria-hidden", "true");
+        mark.textContent = "·";
+        button.appendChild(mark);
+
+        const name = document.createElement("span");
+        name.className = "lp-name";
+        name.textContent = "No match";
+        button.appendChild(name);
+      } else {
+        button.setAttribute("aria-label", `Red ${row}, kolona ${column}: ${tile.product.name}`);
+        if (tile.product.src) {
+          const image = document.createElement("img");
+          image.className = "lp-image";
+          image.src = tile.product.src;
+          image.alt = "";
+          image.draggable = false;
+          button.appendChild(image);
+        }
+
+        const name = document.createElement("span");
+        name.className = "lp-name";
+        name.textContent = tile.product.name;
+        button.appendChild(name);
+      }
+
+      buttons.push(button);
+      grid.appendChild(button);
+    });
+
+    const selected = new Set();
+    const targetIndices = [6, 7, 8];
+    let solved = false;
+
+    function handleGridClick(event) {
+      const button = event.target.closest("button[data-tile-index]");
+      if (!button || !grid.contains(button) || solved) return;
+
+      const index = Number(button.dataset.tileIndex);
+      if (selected.has(index)) {
+        selected.delete(index);
+        button.setAttribute("aria-pressed", "false");
+        button.classList.remove("lp-solved");
+        status.textContent = selected.size ? `${selected.size} od 3 polja izabrano.` : "Potraži isti proizvod sa obe strane Kodeeja.";
+        return;
+      }
+
+      if (selected.size === 3) {
+        status.textContent = "Prvo poništi jedno polje.";
+        return;
+      }
+
+      selected.add(index);
+      button.setAttribute("aria-pressed", "true");
+      if (selected.size < 3) {
+        status.textContent = `${selected.size} od 3 polja izabrano.`;
+        return;
+      }
+
+      const isCorrect = targetIndices.every((targetIndex) => selected.has(targetIndex));
+      if (!isCorrect) {
+        status.textContent = "Još malo. Poništi izbor polja pa probaj ponovo.";
+        return;
+      }
+
+      solved = true;
+      targetIndices.forEach((targetIndex) => buttons[targetIndex].classList.add("lp-solved"));
+      buttons.forEach((tileButton) => { tileButton.disabled = true; });
+      status.textContent = "Bravo! Kodee trojka je složena.";
+      if (typeof onSolved === "function") onSolved();
+    }
+
+    grid.addEventListener("click", handleGridClick);
+    root.appendChild(container);
+
+    return function cleanup() {
+      grid.removeEventListener("click", handleGridClick);
+      container.remove();
+    };
+  }
+
+  globalThis.LuckyPuzzle = { mount };
+})();
+      (() => {
+        "use strict";
+
+
+        const products = [{"name": "Air", "slug": "air", "fact": "Okruženje za agentni razvoj softvera i koordinaciju rada AI agenata.", "url": "https://www.jetbrains.com/air/", "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYSIgeDE9IjMyIiB4Mj0iMzIiIHkxPSI2My40ODM3IiB5Mj0iLjE2ODc1MiIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjMDBERkUzIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjI0IiBzdG9wLWNvbG9yPSIjMUU2Mjk2Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjYxIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJiIiB4MT0iMzMuOTU3NyIgeDI9IjMzLjk1NzciIHkxPSI1Ny45OTM4IiB5Mj0iMTYuMjI4OCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjQThFNUU3Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2ZmZiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYyIgeDE9IjMzLjk1NzciIHgyPSIzMy45NTc3IiB5MT0iNTcuOTkzOCIgeTI9IjE2LjIyODgiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iI0E4RTVFNyIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZmYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImQiIHgxPSIzMy45NTc3IiB4Mj0iMzMuOTU3NyIgeTE9IjU3Ljk5MzgiIHkyPSIxNi4yMjg4IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIHN0b3AtY29sb3I9IiNBOEU1RTciLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmZmIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cGF0aCBmaWxsPSJ1cmwoI2EpIiBkPSJNMTQuNTUwNiAwSDQ5LjQ0OTRBMTQuNTUwNiAxNC41NTA2IDAgMCAxIDY0IDE0LjU1MDZWNDkuNDQ5NEExNC41NTA2IDE0LjU1MDYgMCAwIDEgNDkuNDQ5NCA2NEgxNC41NTA2QTE0LjU1MDYgMTQuNTUwNiAwIDAgMSAwIDQ5LjQ0OTRWMTQuNTUwNkExNC41NTA2IDE0LjU1MDYgMCAwIDEgMTQuNTUwNiAwWiIvPgogIDxwYXRoIGZpbGw9InVybCgjYikiIGQ9Ik00NC42NTE0IDE5Ljk4MzJjLjg1NSAwIDEuNjI3Ni4yMTUgMi4zMTY0LjY0MjUuNjg3NS40Mjc1IDEuMjQ4My45ODYxIDEuNjc1OCAxLjY3NDguNDI4NS42ODg3LjY0MTYgMS40NjE2LjY0MTYgMi4zMTY0LS4wMDAxLjg1NDctLjIxNDQgMS42MjgyLS42NDE2IDIuMzE1NS0uMzM2Mi41NDExLS43NTI5IDEuMDAwMi0xLjI0OTEgMS4zNzg5LjM3MjUuMzMuNjkxOS43MTMuOTYxOSAxLjE0NTUuNDI4OC42ODg3LjY0MjYgMS40NjE0LjY0MjYgMi4zMTY0LS4wMDAxLjg1NDgtLjIxNTIgMS42MjY4LS42NDI2IDIuMzE1NC0uMjYxMi40Mi0uNTcxMi43OTE4LS45Mjg3IDEuMTE0My40ODEzLjM3NjIuODg4NC44MjYgMS4yMTU5IDEuMzUzNS40Mjg2LjY5LjY0MTYgMS40NjE1LjY0MTYgMi4zMTY0LS4wMDAxLjg1MjctLjIxMzUgMS42MjMyLS42Mzg3IDIuMzEwNXYtLjAwMjljLS4zMzYyLjU0MTItLjc1MzggMS4wMDAyLTEuMjUgMS4zNzg5LjM3MjUuMzMuNjkyOS43MTIxLjk2MjkgMS4xNDQ2LjQyODcuNjkuNjQyNiAxLjQ2MTQuNjQyNiAyLjMxNjQgMCAuODU1LS4yMTUxIDEuNjI3Ni0uNjQyNiAyLjMxNjQtLjQyNzUuNjg5OS0uOTg2MiAxLjI0NzMtMS42NzQ4IDEuNjc0OC0uNjg4OC40Mjg3LTEuNDYxNS42NDI1LTIuMzE2NC42NDI2LS44NTUgMC0xLjYyNzctLjIxNTEtMi4zMTY0LS42NDI2LS40MjEzLS4yNjEzLS43OTM1LS41NzI3LTEuMTE3Mi0uOTMyNi0uMzE3NS4zNDc1LS42ODE4LjY1MDItMS4wOTE4LjkwNTItLjY4ODcuNDI4Ny0xLjQ2MTUuNjQyNi0yLjMxNjQuNjQyNi0uODU0Ny0uMDAwMS0xLjYyNjktLjIxNTMtMi4zMTU1LS42NDI2LS41NDEyLS4zMzUtLjk5ODktLjc1MjctMS4zNzg5LTEuMjQ5LS4zODM3LjUwODgtLjg0OTEuOTM2MS0xLjQwMDQgMS4yNzc0LS42ODg3LjQyODctMS40NjE0LjY0MjUtMi4zMTY0LjY0MjUtLjg1NDcgMC0xLjYyNjgtLjIxNTItMi4zMTU0LS42NDI1LS40MjEyLS4yNjEzLS43OTQ0LS41NzI3LTEuMTE4Mi0uOTMyNy0uMzE3NC4zNDc1LS42ODA5LjY1MDMtMS4wOTA4LjkwNTMtLjY4ODcuNDI4Ny0xLjQ2MTQuNjQyNi0yLjMxNjQuNjQyNi0uODU1IDAtMS42Mjc2LS4yMTUxLTIuMzE2NC0uNjQyNi0uNjg5OS0uNDI3NS0xLjI0NzMtLjk4NjEtMS42NzQ4LTEuNjc0OC0uNDI4Ny0uNjg3NS0uNjQyNi0xLjQ2MTQtLjY0MjYtMi4zMTY0IDAtLjg1NS4yMTUxLTEuNjI3Ny42NDI2LTIuMzE2NC40Mjc1LS42ODc0Ljk4NjEtMS4yNDc0IDEuNjc0OC0xLjY3NDguNjg3NS0uNDI4OCAxLjQ2MTQtLjY0MjYgMi4zMTY0LS42NDI2Ljg1NSAwIDEuNjI3Ny4yMTUxIDIuMzE2NC42NDI2LjQyMTEuMjYyNC43OTM1LjU3MzcgMS4xMTcyLjkzMzYuMzE3NS0uMzQ3NS42ODA2LS42NDkzIDEuMDkxOC0uOTA0My42ODc0LS40Mjg3IDEuNDYwNi0uNjQyNSAyLjMxNTQtLjY0MjYuODU1IDAgMS42Mjc3LjIxNTEgMi4zMTY0LjY0MjYuNTQuMzM2Mi45OTkuNzUzOCAxLjM3ODkgMS4yNS4zODI1LS41MDg4Ljg0OTItLjkzNzEgMS40MDA0LTEuMjc4My42ODczLS40Mjg1IDEuNDYwOC0uNjQyNSAyLjMxNTUtLjY0MjYuODU0OCAwIDEuNjI3Ny4yMTUyIDIuMzE2NC42NDI2LjQyMTIuMjYyNS43OTQ0LjU3NDUgMS4xMTgxLjkzNDUuMjAyNS0uMjIxMi40MjMxLS40MjQ2LjY2MzEtLjYwODQtLjM3MjMtLjMyOTgtLjY5Mi0uNzExLS45NjE5LTEuMTQ0NS0uNDI4Ny0uNjg3NS0uNjQyNi0xLjQ2MTQtLjY0MjYtMi4zMTY0IDAtLjg1NS4yMTUxLTEuNjI3Ny42NDI2LTIuMzE2NC4yNjEyLS40MTk5LjU3MTMtLjc5MDkuOTI4Ny0xLjExMzMtLjIzODctLjE4NS0uNDU4Mi0uMzg4OC0uNjU4Mi0uNjExMy0uMzE3NC4zNDc0LS42ODA5LjY1MDMtMS4wOTA4LjkwNTMtLjY4ODcuNDI4Ni0xLjQ2MTUuNjQyNS0yLjMxNjQuNjQyNS0uODU0OSAwLTEuNjI3Ny0uMjE1MS0yLjMxNjQtLjY0MjUtLjU0MTEtLjMzNS0uOTk4LS43NTMtMS4zNzc5LTEuMjQ5MS0uMzgzOC41MDg4LS44NDkyLjkzNjEtMS40MDA0IDEuMjc3NC0uNjg4OC40Mjg3LTEuNDYxNC42NDI2LTIuMzE2NC42NDI2LS44NTUtLjAwMDEtMS42Mjc3LS4yMTUxLTIuMzE2NC0uNjQyNi0uNDIxMi0uMjYxMy0uNzkzNS0uNTcyNy0xLjExNzItLjkzMjYtLjMxNzUuMzQ3NS0uNjgxOC42NTAyLTEuMDkxOC45MDUyLS42ODg2LjQyODYtMS40NjA4LjY0MjUtMi4zMTU1LjY0MjYtLjg1NDkgMC0xLjYyNzctLjIxNTItMi4zMTY0LS42NDI2LS42ODk4LS40Mjc0LTEuMjQ3My0uOTg2Mi0xLjY3NDgtMS42NzQ4LS40Mjg3LS42ODc0LS42NDI1LTEuNDYxNC0uNjQyNi0yLjMxNjQgMC0uODU1LjIxNTEtMS42Mjc2LjY0MjYtMi4zMTY0LjQyNzUtLjY4NzQuOTg2MS0xLjI0NzMgMS42NzQ4LTEuNjc0OC42ODc1LS40Mjg3IDEuNDYxNS0uNjQyNiAyLjMxNjQtLjY0MjYuODU0OC4wMDAxIDEuNjI2OS4yMTUzIDIuMzE1NS42NDI2LjQyMTIuMjYyNS43OTQ0LjU3MzYgMS4xMTgxLjkzMzYuMzE3NS0uMzQ3NC42Nzk3LS42NTAzIDEuMDkwOS0uOTA1My42ODc0LS40Mjg3IDEuNDYxNC0uNjQyNSAyLjMxNjQtLjY0MjUuODU0OSAwIDEuNjI3Ni4yMTUgMi4zMTY0LjY0MjUuNTQuMzM2My45OTg5Ljc1MzggMS4zNzg5IDEuMjUuMzgyNC0uNTA4NS44NDgzLS45MzYxIDEuMzk5NC0xLjI3NzMuNjg3NC0uNDI4NyAxLjQ2MTUtLjY0MjYgMi4zMTY0LS42NDI2Ljg1NSAwIDEuNjI3Ny4yMTUxIDIuMzE2NC42NDI2LjQyMTEuMjYyNC43OTM1LjU3MzcgMS4xMTcyLjkzMzYuMjAyNS0uMjIyNS40MjQxLS40MjQ3LjY2NC0uNjA4NC0uMzcyNS0uMzMtLjY5MjgtLjcxMTgtLjk2MjgtMS4xNDU1LS40Mjg1LS42ODg1LS42NDE2LTEuNDYwOC0uNjQxNi0yLjMxNTUgMC0uODU0OC4yMTQyLTEuNjI3Ny42NDE2LTIuMzE2NC40Mjc1LS42ODc1Ljk4Ny0xLjI0NzMgMS42NzU3LTEuNjc0OC42ODc0LS40Mjg2IDEuNDYwNy0uNjQyNSAyLjMxNTUtLjY0MjVaIi8+CiAgPHBhdGggZmlsbD0idXJsKCNjKSIgZD0iTTE2LjEzNzcgMzQuMjM5Yy44NTUgMCAxLjYyNzcuMjE1MSAyLjMxNjQuNjQyNi42ODc0LjQyNzUgMS4yNDc0Ljk4NjEgMS42NzQ4IDEuNjc0OC40Mjg4LjY5LjY0MjYgMS40NjE0LjY0MjYgMi4zMTY0IDAgLjg1NS0uMjE1MSAxLjYyNzctLjY0MjYgMi4zMTY0LS40Mjc1LjY4OTktLjk4NjIgMS4yNDc0LTEuNjc0OCAxLjY3NDgtLjY4ODcuNDI4OC0xLjQ2MTQuNjQyNi0yLjMxNjQuNjQyNi0uODU1IDAtMS42Mjc3LS4yMTUxLTIuMzE2NC0uNjQyNi0uNjg5OS0uNDI3NC0xLjI0NzMtLjk4NjItMS42NzQ4LTEuNjc0OC0uNDI4Ny0uNjg3NS0uNjQyNi0xLjQ2MTQtLjY0MjYtMi4zMTY0IDAtLjg1NS4yMTUxLTEuNjI3Ny42NDI2LTIuMzE2NC40Mjc0LS42ODc0Ljk4NjEtMS4yNDczIDEuNjc0OC0xLjY3NDguNjg3NS0uNDI4OCAxLjQ2MTQtLjY0MjYgMi4zMTY0LS42NDI2WiIvPgogIDxwYXRoIGZpbGw9InVybCgjZCkiIGQ9Ik0yMy4yNjY2IDEyLjg1MTNjLjg1NSAwIDEuNjI3Ny4yMTUxIDIuMzE2NC42NDI2LjQyMTEuMjYyNC43OTM1LjU3MzcgMS4xMTcyLjkzMzYuMzE3NS0uMzQ3NS42ODA2LS42NDkzIDEuMDkxOC0uOTA0My42ODc0LS40Mjg2IDEuNDYwNi0uNjQyNSAyLjMxNTQtLjY0MjYuODU1IDAgMS42Mjc3LjIxNTEgMi4zMTY0LjY0MjYuNTQuMzM2Mi45OTg5Ljc1MzcgMS4zNzg5IDEuMjUuMzgyNS0uNTA4OC44NDkyLS45MzcxIDEuNDAwNC0xLjI3ODMuNjg3NC0uNDI4NiAxLjQ2MTYtLjY0MTYgMi4zMTY0LS42NDE2Ljg1NDcgMCAxLjYyNy4yMTQzIDIuMzE1NS42NDE2LjY4NzUuNDI3NSAxLjI0ODIuOTg3IDEuNjc1NyAxLjY3NTguNDI4NS42ODg1LjY0MTYgMS40NjA4LjY0MTYgMi4zMTU0IDAgLjg1NDgtLjIxNDIgMS42Mjc3LS42NDE2IDIuMzE2NC0uNDI3NS42OS0uOTg3IDEuMjQ4My0xLjY3NTcgMS42NzU4LS42ODg1LjQyODUtMS40NjA4LjY0MTUtMi4zMTU1LjY0MTYtLjg1NDggMC0xLjYyNzctLjIxNDMtMi4zMTY0LS42NDE2LS41NDEyLS4zMzUtLjk5ODktLjc1MjktMS4zNzg5LTEuMjQ5MS0uMzgzNy41MDg4LS44NDkxLjkzNjItMS40MDA0IDEuMjc3NC0uNjg4Ny40Mjg3LTEuNDYxNS42NDI2LTIuMzE2NC42NDI2LS44NTQ3LS4wMDAxLTEuNjI2OC0uMjE1My0yLjMxNTQtLjY0MjYtLjQyMTMtLjI2MTMtLjc5NDQtLjU3MjYtMS4xMTgyLS45MzI2LS4zMTc0LjM0NzQtLjY4MDguNjUwMy0xLjA5MDguOTA1Mi0uNjg4Ny40Mjg4LTEuNDYxNC42NDI2LTIuMzE2NC42NDI2LS44NTUgMC0xLjYyNzctLjIxNTEtMi4zMTY0LS42NDI2di0uMDAyOWMtLjY4OTktLjQyNzUtMS4yNDczLS45ODYxLTEuNjc0OC0xLjY3NDgtLjQyODgtLjY4NzUtLjY0MjYtMS40NjE0LS42NDI2LTIuMzE2NCAwLS44NTQ5LjIxNTEtMS42Mjc3LjY0MjYtMi4zMTY0LjQyNzUtLjY4NzQuOTg2MS0xLjI0NzQgMS42NzQ4LTEuNjc0OC42ODc1LS40Mjg4IDEuNDYxNC0uNjQyNiAyLjMxNjQtLjY0MjZaIi8+Cjwvc3ZnPgo=", "label": "Ai", "ability": "Turbo", "rules": "Brži korak dok se krećeš."}, {"name": "PyCharm", "slug": "pycharm", "fact": "IDE za Python, razvoj veb aplikacija, analizu podataka i mašinsko učenje.", "url": "https://www.jetbrains.com/pycharm/", "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8cGF0aCBmaWxsPSIjMDBEODg2IiBkPSJNNS44MTg0IDQ4LjA1MjdjMC0uNDQ2NS4wNzQ0LS44ODYzLjIxNDgtMS4zMDI3LjM4ODctMi4wNjAzIDEuMjc5OS0yLjg5OCAyLjQ1Ny0zLjMyMjNMMzkuNTA4OCA3LjI0MDJhNC4wNzQgNC4wNzQgMCAwIDEgMy4wOTE4LTEuNDIxOGgxMS41MDg4YzIuMjQ5MiAwIDQuMDcyMSAxLjgyMyA0LjA3MjIgNC4wNzIydjEzLjg3NmMwIC45NzItLjM0NzIgMS45MTIyLS45Nzk1IDIuNjUwNGwtNy42ODA2IDguNDkwMiAxMC40MDUzLS4wMDI5QzYyLjE3NjUgMzQuOTAzOSA2NCAzNi43Mjc4IDY0IDM4Ljk3NzV2MTUuNjcyOWMtLjAwMDEgMi4wMjY5LTEuNDg5NiAzLjc0NTMtMy40OTYxIDQuMDMyMkwyMy41NTk2IDYzLjk1OWE0LjIgNC4yIDAgMCAxLS41NzYyLjA0MUg5Ljg5MDZjLTIuMjQ5LS4wMDAyLTQuMDcyLTEuODIzMy00LjA3MjItNC4wNzIzeiIvPgogIDxwYXRoIGZpbGw9IiNGMEVCMTkiIGQ9Im00OS41MDg5IDE1Ljk5MjIgMTMuODA1NiAyMC4zOTExYy40NDY4LjY2OTcuNjg1NiAxLjU2MzEuNjg1NiAyLjM2Nzd2MTUuNTAwMWMtLjAwMDEgMi4yNDkyLS43NTAxIDQtMy4yNSA0LjVsLTEwLjc1IDEuNWMtNCAuNDk5OS02Ljc1MDItMS4wMDAxLTEwLjA0MTYtMi4zOTc1bC0yMi42MTc3LTkuNjkzNHoiLz4KICA8cGF0aCBmaWxsPSIjMDFDNEY0IiBkPSJNMCA0LjA3MjhDMCAxLjgyMzUgMS44MjM1IDAgNC4wNzI4IDBMMzYuNTI0LjAwMTVjMS4zNjA5IDAgMi42MzIuNjc5OCAzLjM4NzIgMS44MTJsOC4xNjcgMTIuMDYzNS0zMy43MDY2IDMzLjAwOTMtMTEuOTAzMy01LjEwMkE0LjA3MyA0LjA3MyAwIDAgMSAwIDM4LjA0MTF6Ii8+CiAgPHBhdGggZmlsbD0iIzAwMCIgZD0iTTUyIDEySDEydjQwaDQweiIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0yMy41MzYzIDE2Ljk2NzZoLTYuNDQwN3YxNS4wMDU1aDIuOTI2MXYtNS42NzAyaDMuNDI5NmMxLjA3MTUgMCAyLjAxMTUtLjE5MjkgMi44MTg4LS41Nzg4LjgxNDgtLjM5MjcgMS40NDAxLS45NDM0IDEuODc1OS0xLjY1MDguNDQyNy0uNzA3NC42NjQzLTEuNTQzNC42NjQzLTIuNDY1cS0uMDAwMS0xLjM4MjMtLjY1NC0yLjQzMjljLS40Mjg5LS43MDA1LTEuMDQzMy0xLjI0MzEtMS44NDM3LTEuNjI5cS0xLjIwMDktLjU3ODgtMi43NzYzLS41Nzg4bTEuMDkyNyA2LjYzNDljLS4zNjQ2LjE3ODUtLjc5MjkuMjY4MS0xLjI4NjIuMjY4MWgtMy4zMjI5di00LjQ2OTVoMy4zMjI5Yy40OTMzIDAgLjkyMTYuMDkyNCAxLjI4NjIuMjc4NC4zNzE1LjE3OC42NTY5LjQzNTMuODU3My43NzE4LjIwMDQuMzI3OC4zMDAzLjcyODYuMzAwMyAxLjE3ODhzLS4xMDA1Ljg0NjktLjMwMDMgMS4xODk3Yy0uMTk5OC4zMzY1LS40ODU4LjU5NjYtLjg1NzMuNzgyNyIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0zMy4zODIxIDMxLjIyMzJjMS4xNjUxLjY3MTMgMi40NjU2IDEuMDA3NyAzLjkwMTcgMS4wMDc3di0uMDAxMWMxLjIxNDQgMCAyLjMyOTUtLjIyNTEgMy4zNDQxLS42NzUzIDEuMDE0Ni0uNDUwMSAxLjg1NzUtMS4wNzgzIDIuNTI5NC0xLjg4NjIuNjc4Ny0uODE0OCAxLjEzMjgtMS43NDczIDEuMzYxNC0yLjc5NzVINDEuNDUzYy0uMjAwNC41NDI2LS41MDAxIDEuMDIyMS0uOTAwMyAxLjQzNjEtLjM5MzMuNDA3Ni0uODY4OC43MjIzLTEuNDI1Ny45NDM0LS41NTcuMjIxLTEuMTY0NS4zMzI0LTEuODIyLjMzMjQtLjg4NiAwLTEuNjg2NC0uMjIxLTIuNDAwNy0uNjY0My0uNzE0OS0uNDQzMy0xLjI3NTktMS4wNTAyLTEuNjgzLTEuODIxOS0uNDAwMi0uNzc4MS0uNi0xLjY1NDMtLjYtMi42MjU5cy4xOTk4LTEuODQzNy42LTIuNjE1NGMuNDA3Ny0uNzc4Ni45NjgxLTEuMzg5NiAxLjY4My0xLjgzMjkuNzE0My0uNDQzMiAxLjUxNDctLjY2NDMgMi40MDA3LS42NjQzLjY1NjkgMCAxLjI2NDQuMTExNCAxLjgyMi4zMzI1LjU1NzUuMjIxIDEuMDMyNC41Mzk3IDEuNDI1Ny45NTM3LjQwMDIuNDA3Ny42OTk5Ljg4MzEuOTAwMyAxLjQyNTdoMy4wNjU3Yy0uMjI5MS0xLjA1MDItLjY4MjctMS45Nzg3LTEuMzYxNC0yLjc4NjZxLTEuMDA3Ny0xLjIyMi0yLjUyOTQtMS44OTcxYy0xLjAxNDYtLjQ1MDItMi4xMjk3LS42NzUzLTMuMzQ0MS0uNjc1My0xLjQzNjcgMC0yLjczNzIuMzM4OC0zLjkwMTcgMS4wMTgxLTEuMTY1LjY3MTItMi4wNzk3IDEuNjAwOS0yLjc0NDEgMi43ODY2cS0uOTk2NiAxLjc2ODItLjk5NjggMy45NTVjMCAxLjQ1NzkuMzMyNSAyLjc4MDMuOTk2OCAzLjk2Ni42NjQ5IDEuMTc4OSAxLjU3OTEgMi4xMDczIDIuNzQ0MSAyLjc4NjZNMTYuOTk0MSA0NC4wMDFoMTZ2M2gtMTZ6Ii8+Cjwvc3ZnPgo=", "label": "Py", "ability": "Zmijica", "rules": "Blago vijugaš dok se krećeš."}, {"name": "CLion", "slug": "clion", "fact": "IDE za razvoj u programskim jezicima C i C++.", "url": "https://www.jetbrains.com/clion/", "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8cGF0aCBmaWxsPSIjRkYzMThDIiBkPSJNNTguMTgxNiAxNC41MTkzVjQuMDcyN0M1OC4xODE2IDEuODIzNCA1Ni4zNTgyIDAgNTQuMTA4OSAwSDQxLjAxNjNjLS4xOTI2IDAtLjM4NTIuMDE0LS41NzYuMDQwN0wzLjQ5NjUgNS4zMTc4Yy0yLjAwNjcuMjg2OS0zLjQ5NjcgMi4wMDUtMy40OTY3IDQuMDMydjE1LjY3M2MwIDIuMjQ5OSAxLjgyNCA0LjA3MzMgNC4wNzQgNC4wNzI4bDE4LjUzODQtLjAwNDdjLjQzNzUgMCAuODcyMS0uMDcwNCAxLjI4Ny0uMjA4OWwzMC4yMDk3LTcuODgyMWMxLjY2MjgtLjU1NDQgNC4wNzI3LTIuMjQ5OSA0LjA3MjctNi40ODEyeiIvPgogIDxwYXRoIGZpbGw9IiMwMDlBRTUiIGQ9Ik0xNC40OTEyIDQ4LjAwNzguNjg1NSAyNy42MTY3Qy4yMzg3IDI2Ljk0NyAwIDI2LjA1MzYgMCAyNS4yNDl2LTE1LjVjMC0yLjI0OTIuNzUtNCAzLjI1LTQuNUwxNCAzLjc0OWM0LS40OTk5IDYuNzUwMiAxLjAwMDEgMTAuMDQxNSAyLjM5NzVsMjIuNjE3NyA5LjY5MzN6Ii8+CiAgPHBhdGggZmlsbD0iIzAwRDg4NiIgZD0iTTY0IDU5LjkyNzJDNjQgNjIuMTc2NiA2Mi4xNzY2IDY0IDU5LjkyNzIgNjRsLTMyLjQ1MTEtLjAwMTVhNC4wNzIgNC4wNzIgMCAwIDEtMy4zODcyLTEuODEybC04LjE2Ny0xMi4wNjM1IDMzLjcwNjUtMzMuMDA5MiAxMS45MDMzIDUuMTAyQTQuMDczIDQuMDczIDAgMCAxIDY0IDI1Ljk1OXoiLz4KICA8cGF0aCBmaWxsPSIjRkYzMThDIiBkPSJtNTguMTgxNiAxNy45NDc2LS4wMDE3LTEzLjg3NTRDNTguMTc5OSAxLjgyMjggNTYuMzU2NSAwIDU0LjEwNzIgMEg0Mi42MDA1YTQuMDc0IDQuMDc0IDAgMCAwLTMuMDkyMyAxLjQyMkw2Ljc5ODQgMzcuNTgyOGE0LjA3NSA0LjA3NSAwIDAgMC0uOTgwNCAyLjY1MDh2MTMuODc1NWMwIDIuMjQ5MyAxLjgyMzQgNC4wNzI3IDQuMDcyNyA0LjA3MjdoMjAuNjA5MWM0LjI1IDAgNi41ODctLjExMzcgOC4yNzc4LTMuMTgxOUw1Ny4yMDA3IDIwLjU5OWE0LjA3MyA0LjA3MyAwIDAgMCAuOTgwNC0yLjY1MTR6Ii8+CiAgPHBhdGggZmlsbD0iIzAwMCIgZD0iTTUyIDEySDEydjQwaDQweiIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0yMC4wNDcxIDMxLjE2M2MxLjE1OTQuNjY4IDIuNDUzNyAxLjAwMjggMy44ODI4IDEuMDAyOHYtLjAwMTFjMS4yMDg2IDAgMi4zMTgzLS4yMjQgMy4zMjgtLjY3MnMxLjg0ODYtMS4wNzMxIDIuNTE3Mi0xLjg3NzFjLjY3NTQtLjgxMDkgMS4xMjc0LTEuNzM4OSAxLjM1NDgtMi43ODRoLTMuMDUwOGMtLjE5OTUuNTQtLjQ5NzcgMS4wMTcxLS44OTYgMS40MjkxLS4zOTE1LjQwNTctLjg2NC43MTg5LTEuNDE4OS45Mzg5LS41NTQzLjIyLTEuMTU4OC4zMzA4LTEuODEzMS4zMzA4LS44ODE3IDAtMS42NzgzLS4yMi0yLjM4OTItLjY2MTEtLjcxMTQtLjQ0MTItMS4yNjk3LTEuMDQ1Mi0xLjY3NDgtMS44MTMyLS4zOTgzLS43NzQzLS41OTcyLTEuNjQ2My0uNTk3Mi0yLjYxMzFzLjE5ODktMS44MzQ5LjU5NzItMi42MDI5cS42MDg2LTEuMTYyMiAxLjY3NDgtMS44MjRjLjcxMDktLjQ0MTEgMS41MDc1LS42NjExIDIuMzg5Mi0uNjYxMS42NTM3IDAgMS4yNTgzLjExMDggMS44MTMxLjMzMDhzMS4wMjc0LjUzNzIgMS40MTg5Ljk0OTJjLjM5ODMuNDA1Ny42OTY1Ljg3ODguODk2IDEuNDE4OGgzLjA1MDhjLS4yMjgtMS4wNDUxLS42Nzk0LTEuOTY5MS0xLjM1NDgtMi43NzMxcS0xLjAwMjgtMS4yMTYyLTIuNTE3Mi0xLjg4OGMtMS4wMDk3LS40NDgtMi4xMTk0LS42NzItMy4zMjgtLjY3Mi0xLjQyOTcgMC0yLjcyNC4zMzcxLTMuODgyOCAxLjAxMzEtMS4xNTk1LjY2OC0yLjA2OTcgMS41OTMyLTIuNzMwOSAyLjc3MzJxLS45OTE4IDEuNzU5Ny0uOTkyIDMuOTM2YzAgMS40NTA4LjMzMDkgMi43NjY4Ljk5MiAzLjk0NjguNjYxNyAxLjE3MzIgMS41NzIgMi4wOTcyIDIuNzMwOSAyLjc3MzJtMTYuMDc3Ny0xLjg3NzdWMTYuOTc2MWgtMi45MDEydjE0LjkzMzJoOS45ODR2LTIuNjI0ek0xNi45OTQxIDQ0LjAwMDdoMTZ2M2gtMTZ6Ii8+Cjwvc3ZnPgo=", "label": "CL", "ability": "Lavlji juriš", "rules": "Prvi sledeći pokret je kratak juriš."}, {"name": "WebStorm", "slug": "webstorm", "fact": "IDE za razvoj u JavaScriptu i TypeScriptu.", "url": "https://www.jetbrains.com/webstorm/", "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8cGF0aCBmaWxsPSIjMDFDNEY0IiBkPSJNNTQuMTA5NCA1LjgxODRjMi4yNDkyIDAgNC4wNzIyIDEuODIzIDQuMDcyMiA0LjA3MjJ2MTMuODc2YTQuMDc1IDQuMDc1IDAgMCAxLS45ODA0IDIuNjUwNGwtNy42Nzk3IDguNDg5MiAxMC40MDUzLS4wMDE5YzIuMjQ5NS0uMDAwMyA0LjA3MyAxLjgyMjcgNC4wNzMyIDQuMDcyM3YxNS42NzM4Yy0uMDAwMiAyLjAyNjctMS40ODk4IDMuNzQ0Mi0zLjQ5NjEgNC4wMzEyTDIzLjU1OTYgNjMuOTU5YTQuMiA0LjIgMCAwIDEtLjU3NjIuMDQxSDkuODkwNmE0LjA2IDQuMDYgMCAwIDEtMS43NzM0LS40MDYyIDQgNCAwIDAgMS0uMjEyOS0uMTEyNGMtMS4yNDQyLS42OTY5LTIuMDg2LTIuMDI3MS0yLjA4Ni0zLjU1NDZ2LTExLjg3NWE0LjA4IDQuMDggMCAwIDEgLjIxNDktMS4zMDE4Yy4zODg2LTIuMDYwMSAxLjI3OTItMi44OTg5IDIuNDU2LTMuMzIzMkwzOS41MDg5IDcuMjQwMmE0LjA3NCA0LjA3NCAwIDAgMSAzLjA5MTgtMS40MjE4eiIvPgogIDxwYXRoIGZpbGw9IiMwMDdERkUiIGQ9Im00OS41MDg4IDE1Ljk5MjIgMTMuODA1NyAyMC4zOTExYy40NDY4LjY2OTcuNjg1NSAxLjU2My42ODU1IDIuMzY3N3YxNS41YzAgMi4yNDkyLS43NTAxIDQtMy4yNSA0LjVMNTAgNjAuMjUxYy00IC40OTk5LTYuNzUwMi0xLjAwMDEtMTAuMDQxNS0yLjM5NzVsLTIyLjYxNzctOS42OTMzeiIvPgogIDxwYXRoIGZpbGw9IiNGMEVCMTkiIGQ9Ik0wIDQuMDcyOEMwIDEuODIzNCAxLjgyMzQgMCA0LjA3MjggMGwzMi40NTExLjAwMTVjMS4zNjA5IDAgMi42MzIuNjc5OCAzLjM4NzIgMS44MTJsOC4xNjcgMTIuMDYzNS0zMy43MDY1IDMzLjAwOTItMTEuOTAzMy01LjEwMkE0LjA3MyA0LjA3MyAwIDAgMSAwIDM4LjA0MXoiLz4KICA8cGF0aCBmaWxsPSIjMDAwIiBkPSJNNTIgMTJIMTJ2NDBoNDB6Ii8+CiAgPHBhdGggZmlsbD0iI2ZmZiIgZD0ibTIxLjIzNzcgMjcuOTYxLTIuNDIyNC0xMC45NTMyaC0zLjAzMjFsMy42MjI0IDE1LjAwNDRoMy4zMjI2bDIuNTYxMy0xMC44OTk4IDIuNTI5MiAxMC44OTk4aDMuMzMzbDMuNjQ0MS0xNS4wMDQ0aC0yLjk2ODlMMjkuNDc5NyAyNy45NjFsLTIuNzAwOC0xMC45NTMyaC0yLjk1ODF6bTE2Ljk4NDcgMy43MTk0Yy44NDI5LjM5MjcgMS44MDc0LjU4OTYgMi44OTM3LjU4OTZzMi4wNTE1LS4xOTk4IDIuODk0NC0uNjAwNWMuODQyOC0uNDAwOCAxLjQ5NjgtLjk1MDMgMS45NjEzLTEuNjUwNy40NzE0LS43MDc0LjcwNzMtMS41MDQ5LjcwNzMtMi4zOTAzcTAtMS4wODMyLS40ODIyLTEuOTkzNC0uNDgyMy0uOTIyNC0xLjM1MDUtMS41NDM0Yy0uNTcxOC0uNDIyLTEuMjI1Mi0uNzA3My0xLjk2MTMtLjg1NzJsLTIuNTUxLS41NTc1cS0uNjk2Ni0uMTcwNS0xLjEwNDEtLjU3ODctLjM5NjgtLjQwODItLjM5NjctMS4wMjg5YzAtLjM2NC4wOTY1LS42ODE1LjI4OTQtLjk1MzcuMTkyOS0uMjc4NS40NjEtLjQ5MzIuODAzOC0uNjQzLjM0OTctLjE1NjguNzUzOS0uMjM2IDEuMjEwOS0uMjM2cy44NjA3LjA4MTUgMS4yMTA5LjI0NjNxLjUzNTYuMjM1LjgyNTEuNjc1MmMuMTkyOS4yODU0LjI4OTMuNjEwOS4yODkzLjk3NTVoMi45MjU5Yy0uMDA3NC0uODU3Mi0uMjM2LTEuNjE0LS42ODYxLTIuMjcyLS40NDMyLS42NjQ4LTEuMDY0NS0xLjE4MzMtMS44NjQ5LTEuNTU0Mi0uODAwMy0uMzcxNS0xLjcyNTMtLjU1NzUtMi43MzI5LS41NTc1cS0xLjUxMTYgMC0yLjcwMDkuNTc4OGMtLjc5MjkuMzc4OS0xLjQxMDcuOTEwNi0xLjg1MzkgMS41OTY3LS40NDI3LjY3OTItLjY2NDMgMS40NDY5LS42NjQzIDIuMzA0MSAwIC43MDczLjE0NjQgMS4zNDQxLjQzOTIgMS45MDc5LjI5MzQuNTY0NC43MDM5IDEuMDM5OCAxLjIzMjcgMS40MjU2cS43OTMzLjU2ODYgMS44NjQ5LjgwMzhsMi42NDc0LjU4OTdjLjUwNzYuMTIyMy45MDM3LjMzOTMgMS4xODk3LjY1NHEuNDM5Mi40NzIuNDM5MiAxLjE4OTYtLjAwMDIuNTc4Ni0uMzIxNSAxLjAyODljLS4yMDczLjMwMDMtLjUwMzYuNTM1Ny0uODg5NC43MDc0LS4zNzg5LjE2NDgtLjgwMDQuMjQ2My0xLjMyOTIuMjQ2M3MtLjk5NjctLjA5MjUtMS40MDM4LS4yNzg1cS0uNjEwNy0uMjc5LS45NTM3LS43NzE2Yy0uMjI4NS0uMzI3OS0uMzQyNy0uNzExNC0uMzQyNy0xLjE0NjZoLTIuOTM2OHEuMDIxNSAxLjM4MjQuNzI4NiAyLjQ0MzZjLjQ3ODguNzA3MyAxLjEzNjIgMS4yNTc5IDEuOTcyMiAxLjY1MDdNMTYuOTkzMiA0NGgxNnYzaC0xNnoiLz4KPC9zdmc+Cg==", "label": "We", "ability": "Oluja", "rules": "Krećeš se u naizmeničnim brzim naletima."}, {"name": "Junie", "slug": "junie", "fact": "AI agent za kodiranje, integrisan u JetBrains IDE-e.", "url": "https://www.jetbrains.com/junie/", "src": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTQiIGhlaWdodD0iNTMiIHZpZXdCb3g9IjAgMCA1NCA1MyIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTM1LjQ0NzMgMTcuNjY4SDUzLjExMzRWMjAuNjE0QzUzLjExMzQgNDEuMjI2MSA0NC4yNzUyIDUzLjAwMDEgMjAuNzI3MyA1My4wMDAxSDE3Ljc4MTJWMzUuMzM0SDIwLjcyNzNDMzEuMDI4MiAzNS4zMzQgMzUuNDQ3MyAzMC45MTQ5IDM1LjQ0NzMgMjAuNjE0VjE3LjY2OFoiIGZpbGw9IiM0OEUwNTQiLz4KPHBhdGggZD0iTTE3LjY2NjEgMTcuNjY4SDBWMzUuMzM0SDE3LjY2NjFWMTcuNjY4WiIgZmlsbD0iIzQ4RTA1NCIvPgo8cGF0aCBkPSJNMzUuMzM0IDBIMTcuNjY4VjE3LjY2NjFIMzUuMzM0VjBaIiBmaWxsPSIjNDhFMDU0Ii8+Cjwvc3ZnPgo=", "label": "Ju", "ability": "Pomoćnik", "rules": "Brži korak i kraće čekanje na sledećeg klona."}, {"name": "DataGrip", "slug": "datagrip", "fact": "Razvojno okruženje za rad sa bazama podataka i SQL-om.", "url": "https://www.jetbrains.com/datagrip/", "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8cGF0aCBmaWxsPSIjRkY0M0YyIiBkPSJNNDkuNDgwNyA1OC4xODE2aDEwLjQ0NjZjMi4yNDkzIDAgNC4wNzI3LTEuODIzNCA0LjA3MjctNC4wNzI3VjM3LjUxNjNjMC0uMTkyNi0uMDE0LS4zODUyLS4wNDA3LS41NzZMNTguNjgyMiAzLjQ5NjVjLS4yODY5LTIuMDA2Ny0yLjAwNS0zLjQ5NjctNC4wMzItMy40OTY3aC0xNS42NzNjLTIuMjQ5OSAwLTQuMDczMyAxLjgyNC00LjA3MjggNC4wNzRsLjAwNDcgMTguNTM4NGMwIC40Mzc1LjA3MDQuODcyMS4yMDg5IDEuMjg3bDcuODgyMSAzMC4yMDk3Yy41NTQ0IDEuNjYyOCAyLjI0OTkgNC4wNzI3IDYuNDgxMiA0LjA3Mjd6Ii8+CiAgPHBhdGggZmlsbD0iIzcxNTVGRSIgZD0iTTE1Ljk5MTIgMTQuNDkyMiAzNi4zODIzLjY4NjVDMzcuMDUyLjIzOTcgMzcuOTQ1NC4wMDEgMzguNzUuMDAxaDE1LjVjMi4yNDkyIDAgNCAuNzUgNC41IDMuMjVsMS41IDEwLjc1Yy40OTk5IDQtMS4wMDAxIDYuNzUwMi0yLjM5NzUgMTAuMDQxNWwtOS42OTMzIDIyLjYxNzd6Ii8+CiAgPHBhdGggZmlsbD0iIzAwRDg4NiIgZD0iTTQuMDcyOCA2NEMxLjgyMzUgNjQgMCA2Mi4xNzY2IDAgNTkuOTI3MmwuMDAxNS0zMi40NTExYzAtMS4zNjA5LjY3OTgtMi42MzIgMS44MTItMy4zODcybDEyLjA2MzUtOC4xNjcgMzMuMDA5MiAzMy43MDY1LTUuMTAyIDExLjkwMzNBNC4wNzMgNC4wNzMgMCAwIDEgMzguMDQxIDY0eiIvPgogIDxwYXRoIGZpbGw9IiNGRjQzRjIiIGQ9Im00Ni4wNTI0IDU4LjE4MTYgMTMuODc1NS0uMDAxN2MyLjI0OTMgMCA0LjA3MjEtMS44MjM0IDQuMDcyMS00LjA3MjdWMzcuNjAwNWE0LjA3NCA0LjA3NCAwIDAgMC0xLjQyMi0zLjA5MjNMMjYuNDE3MiA2Ljc5ODRhNC4wNzUgNC4wNzUgMCAwIDAtMi42NTA4LS45ODA0SDkuODkwOWMtMi4yNDkzIDAtNC4wNzI3IDEuODIzNC00LjA3MjcgNC4wNzI3djIwLjYwOWMwIDQuMjUwMS4xMTM3IDYuNTg3MSAzLjE4MTkgOC4yNzc5TDQzLjQwMSA1Ny4yMDA3YTQuMDczIDQuMDczIDAgMCAwIDIuNjUxNC45ODA0eiIvPgogIDxwYXRoIGZpbGw9IiMwMDAiIGQ9Ik01MiAxMkgxMnY0MGg0MHoiLz4KICA8cGF0aCBmaWxsPSIjZmZmIiBkPSJNMjIuNzUxIDE3LjM2NDFoLTUuNzU2OXYxNS4xMjIyaDUuNzU2OXEyLjE0OSAwIDMuODQ1MS0uOTcyMSAxLjcwNjQtLjk3MiAyLjY2ODEtMi42ODk2Yy42NDA1LTEuMTUyLjk2MTEtMi40NTIyLjk2MTEtMy44OTk0cS0uMDAwMi0yLjE3MDgtLjk2MTEtMy44ODg1LS45NjE3LTEuNzI4Mi0yLjY2ODEtMi43MDA1LTEuNjk2LS45NzItMy44NDUxLS45NzIxbTIuMzMzMSAxMS45NjhjLS42NzcuNDAzMy0xLjQ2NTEuNjA0Ny0yLjM2NTUuNjA0N2wtMi43NzU3LjAwMDZWMTkuOTEzNmgyLjc3NTdjLjg5OTggMCAxLjY4ODUuMjAwOCAyLjM2NTUuNjA0Ny42NzcuNDAzMyAxLjE5ODkuOTgyNSAxLjU2NjQgMS43Mzg4LjM2NzQuNzQ5My41NTA4IDEuNjM4MS41NTA4IDIuNjY4MXMtLjE4MzQgMS45MjIyLS41NTA4IDIuNjc4NWMtLjM2NzUuNzQ5NC0uODg5NCAxLjMyNDUtMS41NjY0IDEuNzI4NCIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0zNS4zMjcyIDMxLjczYzEuMTc0LjY3NjQgMi40ODQ2IDEuMDE1NSAzLjkzMTggMS4wMTU1cTIuMDg0Ny4wMDAxIDMuNzU4OS0uOTI5M2MxLjEyMzEtLjYxOTcgMi4wMDU1LTEuNDY1MSAyLjY0NjEtMi41Mzg1cS45NzIxLTEuNjE5NC45NzIxLTMuNjE4MnYtMS4xODhoLTYuNDA1djIuMzIyMWgzLjUxNjFxLS4xMDgzLjg0MDgtLjYxMDcgMS41MzRjLS4zOTU4LjU0NjgtLjkzMjIuOTc2Mi0xLjYwOTIgMS4yODUycS0xLjAwNS40NjQ0LTIuMjQ2OS40NjQ2Yy0uODkyOCAwLTEuNjk4OS0uMjIyOC0yLjQxOTMtLjY2OTVzLTEuMjg1Ny0xLjA1ODMtMS42OTYtMS44MzZjLS40MDI3LS43ODQxLS42MDQ2LTEuNjY3MS0uNjA0Ni0yLjY0NjFzLjIwMTMtMS44NTguNjA0Ni0yLjYzNTdxLjYxNjMtMS4xNzcgMS42OTYtMS44NDdjLjcxOTktLjQ0NjcgMS41MjY1LS42Njk1IDIuNDE5My0uNjY5NXEuOTA4IDAgMS42OTYuMjkxNi43ODg4LjI4MTQgMS4zNzIuODEwMWMuMzk2My4zNDU1LjcwOTQuNzU2My45Mzk3IDEuMjMxM2gzLjE1NDFjLS4yNzM2LS45ODY1LS43NTI4LTEuODU3NC0xLjQzNjctMi42MTM3LS42NzctLjc1NjItMS41MTI2LTEuMzQzNi0yLjUwNjEtMS43NjA4LS45ODY2LS40MTcyLTIuMDY2My0uNjI2Ni0zLjI0MDQtLjYyNjYtMS40NDc3IDAtMi43NTc4LjM0MTQtMy45MzE4IDEuMDI1OS0xLjE3NDEuNjc2NC0yLjA5NTkgMS42MTMyLTIuNzY1MyAyLjgwODFxLTEuMDA0NCAxLjc4Mi0xLjAwNDYgMy45ODU3YzAgMS40NjkyLjMzNTEgMi44MDE4IDEuMDA0NiAzLjk5NjcuNjcgMS4xODc5IDEuNTkxOCAyLjEyMzYgMi43NjUzIDIuODA4MU0xNi45OTQxIDQzLjk5OThoMTZ2M2gtMTZ6Ii8+Cjwvc3ZnPgo=", "label": "Da", "ability": "Mreža", "rules": "Ubrzavaš duž jedne ose."}, {"name": "GoLand", "slug": "goland", "fact": "IDE za razvoj u programskom jeziku Go.", "url": "https://www.jetbrains.com/go/", "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8cGF0aCBmaWxsPSIjMDBEODg2IiBkPSJtNDguMDUyNCA1OC4xODE2IDExLjg3NTUtLjAwMTdjMi4yNDkzIDAgNC4wNzIxLTEuODIzNCA0LjA3MjEtNC4wNzI3VjQyLjYwMDZhNC4wNzQgNC4wNzQgMCAwIDAtMS40MjItMy4wOTI0TDI2LjQxNzIgNi43OTg1YTQuMDc1IDQuMDc1IDAgMCAwLTIuNjUwNy0uOTgwNEg5Ljg5MWMtMi4yNDkzIDAtNC4wNzI3IDEuODIzNC00LjA3MjcgNC4wNzI3djExLjUwODRhNC4wNzQgNC4wNzQgMCAwIDAgMS40MjIgMy4wOTIzTDQ1LjQwMSA1Ny4yMDA3YTQuMDcyIDQuMDcyIDAgMCAwIDIuNjUxMy45ODA0eiIvPgogIDxwYXRoIGZpbGw9IiNEMjQ5RkMiIGQ9Ik01NC42NTA0IDBjLjMyNyAwIC42NDU5LjAzODguOTUyMS4xMTIzIDEuNTgxLjI4NTMgMi43NTMyIDEuMTY2NCAzLjE0NzUgMy4xMzc3TDYwLjI1IDE0Yy4wNDcyLjM3NzguMDc2NS43NDQ1LjA4OTggMS4xMDE2bDMuNjE5MiAyNS4zMzg4Yy4wMjY3LjE5MDkuMDQxLjM4MzYuMDQxLjU3NjJ2MTMuMDkyOGMtLjAwMDEgMi4yNDktMS44MjMyIDQuMDcyLTQuMDcyMyA0LjA3MjJINDkuNDgxNGMtNC4yMzEzIDAtNS41NDEyLTEuMTIxMy02LjA5NTctMi43ODQxbC00LjgwOTUtMTguMzIxMy0yMi41ODUtMjIuNTg1TDM2LjM4MjguNjg1NUMzNy4wNTIzLjIzOSAzNy45NDU1LjAwMDEgMzguNzUgMHoiLz4KICA8cGF0aCBmaWxsPSIjMDA3REZFIiBkPSJNNC4wNzI4IDY0QzEuODIzNCA2NCAwIDYyLjE3NjYgMCA1OS45MjczbC4wMDE1LTMyLjQ1MTJjMC0xLjM2MDguNjc5OC0yLjYzMiAxLjgxMi0zLjM4NzJsMTIuMDYzNC04LjE2NjkgMzMuMDA5MiAzMy43MDY0LTUuMTAyIDExLjkwMzNBNC4wNzMgNC4wNzMgMCAwIDEgMzguMDQwOSA2NHoiLz4KICA8cGF0aCBmaWxsPSIjMDAwIiBkPSJNNTIgMTJIMTJ2NDBoNDB6Ii8+CiAgPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTE5Ljc2NCAzMS42MjQ1YzEuMTc0LjY3NjUgMi40ODQ3IDEuMDE1NSAzLjkzMTggMS4wMTU1cTIuMDg0Ny4wMDAyIDMuNzU4OS0uOTI5M2MxLjEyMzEtLjYxOTcgMi4wMDUtMS40NjUxIDIuNjQ2MS0yLjUzODRxLjk3MjEtMS42MTk1Ljk3MjEtMy42MTgzdi0xLjE4NzloLTYuNDA1djIuMzIyMWgzLjUxNmMtLjA3MjIuNTYwNS0uMjc2MSAxLjA3MTgtLjYxMDYgMS41MzM5LS4zOTU4LjU0NjgtLjkzMjIuOTc2Mi0xLjYwOTIgMS4yODUyLS42NzAxLjMwOTYtMS40MTg4LjQ2NDYtMi4yNDY5LjQ2NDYtLjg5MjggMC0xLjY5ODgtLjIyMjctMi40MTkzLS42Njk1cy0xLjI4NTctMS4wNTgzLTEuNjk1OS0xLjgzNmMtLjQwMzQtLjc4NC0uNjA0Ny0xLjY2Ny0uNjA0Ny0yLjY0NjEgMC0uOTc5LjIwMTMtMS44NTguNjA0Ny0yLjYzNTdxLjYxNjItMS4xNzcgMS42OTU5LTEuODQ3Yy43MTk5LS40NDY3IDEuNTI2NS0uNjY5NSAyLjQxOTMtLjY2OTVxLjkwOCAwIDEuNjk2LjI5MTYuNzg4OC4yODE0IDEuMzcyLjgxMDFjLjM5NTguMzQ1NS43MDk0Ljc1NjMuOTM5NyAxLjIzMTRoMy4xNTQyYy0uMjczNy0uOTg2Ni0uNzUyOS0xLjg1NzUtMS40MzY4LTIuNjEzNy0uNjc3LS43NTYzLTEuNTEyNi0xLjM0MzYtMi41MDYxLTEuNzYwOC0uOTg2Ni0uNDE3Mi0yLjA2NjktLjYyNjctMy4yNDA0LS42MjY3LTEuNDQ3NyAwLTIuNzU4My4zNDE0LTMuOTMxOCAxLjAyNTktMS4xNzQxLjY3NjUtMi4wOTU5IDEuNjEzMy0yLjc2NTMgMi44MDgycS0xLjAwNDQgMS43ODE5LTEuMDA0NiAzLjk4NTZjMCAxLjQ2OTIuMzM1MSAyLjgwMTggMS4wMDQ2IDMuOTk2Ny42NyAxLjE4NzkgMS41OTE4IDIuMTIzNiAyLjc2NTMgMi44MDgxIi8+CiAgPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTM2LjE4MjkgMzEuNjI0NWMxLjE4MS42NzY1IDIuNDk1MSAxLjAxNTUgMy45NDIyIDEuMDE1NSAxLjQ1NDEgMCAyLjc2ODgtLjMzOSAzLjk0MjMtMS4wMTU1IDEuMTgxLS42ODQ1IDIuMTA2Mi0xLjYyMDIgMi43NzU3LTIuODA4MS42Njk1LTEuMTk0OSAxLjAwNDUtMi41Mjc1IDEuMDA0NS0zLjk5NjdxLS4wMDAxLTIuMjAzNy0xLjAwNDUtMy45ODU2Yy0uNjY5NS0xLjE5NDktMS41OTQ3LTIuMTMxNy0yLjc3NTctMi44MDgyQzQyLjg5MzkgMTcuMzQxNCA0MS41NzIzIDE3IDQwLjEyNTEgMTdzLTIuNzYxMi4zNDE0LTMuOTQyMiAxLjAyNTljLTEuMTczNS42NzY1LTIuMDk4OCAxLjYxMzMtMi43NzU4IDIuODA4MnEtMS4wMDQ0IDEuNzgxOS0xLjAwNDUgMy45ODU2YzAgMS40NjkyLjMzNSAyLjgwMTggMS4wMDQ1IDMuOTk2Ny42NzY1IDEuMTg3OSAxLjYwMjMgMi4xMjM2IDIuNzc1OCAyLjgwODFtNi4zNjIxLTIuMjQ2M2MtLjcxMjkuNDQ2OC0xLjUxNi42Njk1LTIuNDA4OS42Njk1cy0xLjY5OTQtLjIyMjctMi40MTkzLS42Njk1Yy0uNzEyOC0uNDUzNi0xLjI3NDctMS4wNzU2LTEuNjg1LTEuODY4NC0uNDAzMy0uNzk5MS0uNjA0Ni0xLjY5Ni0uNjA0Ni0yLjY4OTVzLjIwMTMtMS44ODU4LjYwNDYtMi42Nzg1cS42MTU2LTEuMTk4NSAxLjY4NS0xLjg2ODQgMS4wOC0uNjgwNSAyLjQxOTMtLjY4MDUgMS4zMzk0IDAgMi40MDg5LjY4MDUgMS4wNjkyLjY2OTkgMS42NzQgMS44Njg0LjYwNDggMS4xODgyLjYwNDcgMi42Nzg1YzAgLjk5MzUtLjIwMTQgMS44OTA0LS42MDQ3IDIuNjg5NXEtLjYwNDggMS4xODgyLTEuNjc0IDEuODY4NCIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0xNi45OTQxIDQ0aDE2djNoLTE2eiIvPgo8L3N2Zz4K", "label": "Go", "ability": "Samo napred", "rules": "Ubrzanje raste dok se krećeš."}, {"name": "IntelliJ IDEA", "slug": "intellij-idea", "fact": "IDE za razvoj u Javi i Kotlinu i drugim jezicima JVM ekosistema.", "url": "https://www.jetbrains.com/idea/", "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8cGF0aCBmaWxsPSIjMDE3RUZFIiBkPSJNNTkuOTI3NCAwSDI1Ljk1OWE0LjA3MyA0LjA3MyAwIDAgMC0zLjc0MzQgMi40NjhMMTQgMjAuNWwzMiAzMCAxNi4xODY2LTEwLjU4ODZhNC4wNzIgNC4wNzIgMCAwIDAgMS44MTE3LTMuMzg3NGwuMDAxOC0zMi40NTEzQzY0LjAwMDEgMS44MjM0IDYyLjE3NjcgMCA1OS45Mjc0IDAiLz4KICA8cGF0aCBmaWxsPSIjRkUyODU3IiBkPSJNMTQuNTE5MyA1LjgxODRINC4wNzI3QzEuODIzNCA1LjgxODQgMCA3LjY0MTggMCA5Ljg5MXYxMy4wOTI3YzAgLjE5MjYuMDE0LjM4NTEuMDQwNy41NzZsNS4yNzcxIDM2Ljk0MzhjLjI4NjkgMi4wMDY3IDIuMDA1IDMuNDk2NyA0LjAzMiAzLjQ5NjdIMjUuMDIzYzIuMjQ5OSAwIDYuOTc3Mi0zLjQ5NjcgMTEuMjI3Mi02LjVsMTAuMjUtNy4yNWMwLS40Mzc1LTUuMzYxNS0yMS41ODUyLTUuNS0yMi4wMDAxTDIwLjYxMzkgOC42MDNjLTEuODYzOS0xLjg1MjgtMS44NjMzLTIuNzg0Ni02LjA5NDYtMi43ODQ2Ii8+CiAgPHBhdGggZmlsbD0iI0ZGODEwMCIgZD0ibTE5LjUwMiA0MC44NDcxIDE4LjA4MDQgMTYuMzU1YTQuMDc2IDQuMDc2IDAgMCAwIDIuNjUwOC45ODA0aDEzLjg3NTVjMi4yNDk0IDAgNC4wNzI4LTEuODIzNSA0LjA3MjgtNC4wNzI4VjQyLjYwMTNhNC4wNzUgNC4wNzUgMCAwIDAtMS40MjItMy4wOTI0TDM3LjY3OSAyMy4xNTQzeiIvPgogIDxwYXRoIGZpbGw9IiMwMDAiIGQ9Ik01MiAxMkgxMnY0MGg0MHoiLz4KICA8cGF0aCBmaWxsPSIjZmZmIiBkPSJNMTcgMjkuMzg1NmgyLjk3ODh2LTkuNzcxMkgxN1YxN2g4LjgzOXYyLjYxNDRoLTIuOTc4OHY5Ljc3MTJoMi45Nzg4VjMySDE3em0xMC4zMzg5LS4wODU0aDIuMTUzOGMuNDM1NCAwIC44MjMzLS4wOTI4IDEuMTYyNS0uMjc4NHEuNTA4OC0uMjc4NS43ODcyLS43ODczLjI3ODUtLjUwODYuMjc4NS0xLjE2MjVWMTdoMi45MjQ5djEwLjI3NDhxLS4wMDAyIDEuMzUwMi0uNjIxNiAyLjQyNzEtLjYyMTMgMS4wNzctMS43MTQzIDEuNjg3My0xLjA5My42MTEtMi40NTM0LjYxMDhoLTIuNTE3NnpNMTcgNDRoMTZ2M0gxN3oiLz4KPC9zdmc+Cg==", "label": "In", "ability": "Navigacija", "rules": "Brže se krećeš dijagonalno."}, {"name": "PhpStorm", "slug": "phpstorm", "fact": "IDE za razvoj u programskom jeziku PHP.", "url": "https://www.jetbrains.com/phpstorm/", "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8cGF0aCBmaWxsPSIjRkYyRDkwIiBkPSJNNTguMTgyNiAxNC41MTg2YzAgLjAwNDEtLjAwMS4wMDg1LS4wMDEuMDEyN3YxLjQxNmMwIC40NDc5LS4wNzQ1Ljg4OS0uMjE1OCAxLjMwNjYtLjM4OTEgMi4wNTc2LTEuMjc5NCAyLjg5NDUtMi40NTYgMy4zMTg0TDI0LjQ5MjIgNTYuNzU5OGE0LjA3NSA0LjA3NSAwIDAgMS0zLjA5MjggMS40MjE4SDkuODkxNmMtMi4yNDkyIDAtNC4wNzMtMS44MjMtNC4wNzMyLTQuMDcyMnYtMTMuODc2YzAtLjk3MjEuMzQ4LTEuOTEyMS45ODA0LTIuNjUwNGw3LjY4MDctOC40OTAyLTEwLjQwNTMuMDAyOUMxLjgyNDMgMjkuMDk2MyAwIDI3LjI3MjMgMCAyNS4wMjI1VjkuMzQ5NmMuMDAwMS0yLjAyNyAxLjQ5MDUtMy43NDU0IDMuNDk3LTQuMDMyMkw0MC40NDA1LjA0MUE0LjIgNC4yIDAgMCAxIDQxLjAxNjYgMGgxMy4wOTI4YzIuMjQ5MSAwIDQuMDczIDEuODIzMiA0LjA3MzIgNC4wNzIzeiIvPgogIDxwYXRoIGZpbGw9IiNEMjQ5RkMiIGQ9Ik0xNC40OTEyIDQ4LjAwOTguNjg1NSAyNy42MTg3Qy4yMzg3IDI2Ljk0OSAwIDI2LjA1NTYgMCAyNS4yNTF2LTE1LjVjMC0yLjI0OTIuNzUtNCAzLjI1LTQuNUwxNCAzLjc1MWM0LS41IDYuNzUwMiAxIDEwLjA0MTUgMi4zOTc0bDIyLjYxNzcgOS42OTM0eiIvPgogIDxwYXRoIGZpbGw9IiM3MzU3RkYiIGQ9Ik02NCA1OS45MjcyQzY0IDYyLjE3NjYgNjIuMTc2NiA2NCA1OS45MjcyIDY0bC0zMi40NTExLS4wMDE1YTQuMDcyIDQuMDcyIDAgMCAxLTMuMzg3Mi0xLjgxMmwtOC4xNjctMTIuMDYzNSAzMy43MDY1LTMzLjAwOTIgMTEuOTAzMyA1LjEwMkE0LjA3MyA0LjA3MyAwIDAgMSA2NCAyNS45NTl6Ii8+CiAgPHBhdGggZmlsbD0iIzAwMCIgZD0iTTUyIDEySDEydjQwaDQweiIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0yMy4yOTIyIDE3LjMyODJoLTYuMjk2OXYxNC42NzA1aDIuODYwN3YtNS41NDM2aDMuMzUzMmMxLjA0NzUgMCAxLjk2NjUtLjE4ODYgMi43NTU4LS41NjU5Ljc5NjYtLjM4MzkgMS40MDc5LS45MjIzIDEuODM0LTEuNjEzOS40MzI4LS42OTE2LjY0OTUtMS41MDkuNjQ5NS0yLjQxcS0uMDAwMS0xLjM1MTQtLjYzOTQtMi4zNzg2Yy0uNDE5NC0uNjg0OS0xLjAyLTEuMjE1NC0xLjgwMjYtMS41OTI2cS0xLjE3NC0uNTY1OC0yLjcxNDMtLjU2NTltMS4wNjgzIDYuNDg2OGMtLjM1NjQuMTc0NS0uNzc1Mi4yNjIxLTEuMjU3NC4yNjIxaC0zLjI0ODd2LTQuMzY5N2gzLjI0ODdjLjQ4MjIgMCAuOTAxLjA5MDMgMS4yNTc0LjI3MjIuMzYzMy4xNzQuNjQyMy40MjU1LjgzODIuNzU0NS4xOTU5LjMyMDYuMjkzNi43MTI0LjI5MzYgMS4xNTI1cy0uMDk4My44MjgxLS4yOTM2IDEuMTYzMmMtLjE5NTQuMzI5LS40NzQ5LjU4MzMtLjgzODIuNzY1MiIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0zMi4xNDI0IDMxLjY3NDNjLjg1OTQuMzgzOSAxLjgyNjcuNTc2NSAyLjkwMjkuNTc2NXExLjYyMzMgMCAyLjkxMjQtLjU3NmMuODU5NS0uMzg0IDEuNTI5Ny0uOTE4NCAyLjAxMi0xLjYwMzNxLjcyMzItMS4wMzc0LjcyMy0yLjM1NzhjMC0uNzEyNC0uMTUzOC0xLjM2ODYtLjQ2MDktMS45Njk4LS4zMDctLjYwOC0uNzQzOC0xLjExNDktMS4zMDk3LTEuNTE5Ny0uNTU4NS0uNDA0OC0xLjIwNDctLjY3NDItMS45Mzg0LS44MDY3bC0yLjkxMy0uNTQ1MWMtLjQ2MTQtLjA5MDQtLjgyMTMtLjI3MjgtMS4wNzk1LS41NDUxLS4yNTg4LS4yNzktLjM4NzktLjYyMi0uMzg3OS0xLjAyNjggMC0uMzQ5Ny4xMDQ5LS42NTYyLjMxNDMtLjkyMjNxLjMxNDItLjQwOTQuODgwMy0uNjM5NGMuMzc3Mi0uMTUzMy43OTMyLS4yMzA3IDEuMjY4MS0uMjMwN3MuOTAxLjA3OTcgMS4yNzgzLjI0MDhjLjM3NzIuMTUzMy42NzA4LjM3MDUuODgwMi42NDk1LjIxNjcuMjc5LjMyNTEuNjAxMi4zMjUxLjk2MzloMi44NjA3Yy0uMDA2Ny0uODM4MS0uMjQ0Mi0xLjU3OC0uNzEyMy0yLjIyMTQtLjQ2MDktLjY1MDEtMS4xMDAzLTEuMTU3LTEuOTE3Ny0xLjUxOTYtLjgxMDYtLjM2MzItMS43MzI0LS41NDUxLTIuNzQ1Ny0uNTQ1MXMtMS45MjUuMTg0Ny0yLjczNS41NTUyYy0uODAzOS4zNzEtMS40MzYuODg3LTEuODk2OSAxLjU1MTEtLjQ1NDIuNjY0MS0uNjgxIDEuNDIxNC0uNjgxIDIuMjc0MXEwIDEuMDM3NC40MTk0IDEuODg2MmMuMjc5NS41NTkyLjY3NzUgMS4wMjY4IDEuMTk0NiAxLjQwNHEuNzg1Ni41NTU5IDEuODQ0MS43NTQ1bDMuMDA3My41NzY2cS43NDM3LjE0NzIgMS4xNjMyLjYyODdjLjI4NjMuMzE0NC40Mjk0LjcwNjIuNDI5NCAxLjE3MzlxLjAwMDEuNTY1Ny0uMzQ1OCAxLjAwNTljLS4yMzAxLjI5MzYtLjU1MTguNTIzOC0uOTYzOS42OTE3LS40MDUzLjE2MTEtLjg2NjIuMjQwOC0xLjM4MzIuMjQwOC0uNTQ0NSAwLTEuMDM0MS0uMDkwNC0xLjQ2NjktLjI3MjMtLjQyNjYtLjE4MTktLjc2NTEtLjQzMzQtMS4wMTY2LS43NTQ1LS4yNDQyLS4zMjg0LS4zNjY2LS43MDE3LS4zNjY2LTEuMTIxaC0yLjg3MTVjLjAxNDEuODk0OC4yNjU2IDEuNjkwOC43NTQ1IDIuMzg5Mi40ODkuNjkxNiAxLjE2MzIgMS4yMyAyLjAyMjcgMS42MTRNMTYuOTk0MSA0My45OTk1aDE2djNoLTE2eiIvPgo8L3N2Zz4K", "label": "Ph", "ability": "Server sprint", "rules": "Brži vodoravni korak."}, {"name": "Rider", "slug": "rider", "fact": "Višeplatformski IDE za razvoj na .NET platformi.", "url": "https://www.jetbrains.com/rider/", "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8cGF0aCBmaWxsPSIjMDA3REZFIiBkPSJNNDguMDUyNyA1OC4xODE2Yy0uNDQ3OSAwLS44ODktLjA3NDUtMS4zMDY2LS4yMTU4LTIuMDU3NS0uMzg5MS0yLjg5NDQtMS4yNzk1LTMuMzE4NC0yLjQ1Nkw3LjI0MDIgMjQuNDkyMmE0LjA3NSA0LjA3NSAwIDAgMS0xLjQyMTgtMy4wOTI4VjkuODkwNmMuMDAwMi0yLjI0OSAxLjgyMzItNC4wNzIgNC4wNzIyLTQuMDcyMmgxMy44NzZjLjk3MjEgMCAxLjkxMjEuMzQ4IDIuNjUwNC45ODA0bDguNDkwMiA3LjY4MDctLjAwMjktMTAuNDA1M0MzNC45MDM3IDEuODI0MyAzNi43Mjc2IDAgMzguOTc3NSAwaDE1LjY3MjljMi4wMjcuMDAwMSAzLjc0NTQgMS40OTA1IDQuMDMyMiAzLjQ5N2w1LjI3NjQgMzYuOTQzNGMuMDI2OC4xOTA5LjA0MS4zODM2LjA0MS41NzYydjEzLjA5MjhjLS4wMDAxIDIuMjQ5LTEuODIzMiA0LjA3Mi00LjA3MjMgNC4wNzIyeiIvPgogIDxwYXRoIGZpbGw9IiNGRUI2MDEiIGQ9Ik0xNS45OTIyIDE0LjQ5MjIgMzYuMzgzMy42ODY1QzM3LjA1My4yMzk3IDM3Ljk0NjMuMDAxIDM4Ljc1MS4wMDFoMTUuNWMyLjI0OTIgMCA0IC43NSA0LjUgMy4yNWwxLjUgMTAuNzVjLjQ5OTkgNC0xLjAwMDEgNi43NTAyLTIuMzk3NSAxMC4wNDE1bC05LjY5MzMgMjIuNjE3N3oiLz4KICA8cGF0aCBmaWxsPSIjRkUyODU3IiBkPSJNNC4wNzI4IDY0QzEuODIzNCA2NCAwIDYyLjE3NjYgMCA1OS45MjcybC4wMDE1LTMyLjQ1MTFjMC0xLjM2MDkuNjc5OC0yLjYzMiAxLjgxMi0zLjM4NzJsMTIuMDYzNC04LjE2NyAzMy4wMDkzIDMzLjcwNjUtNS4xMDIgMTEuOTAzM0E0LjA3MyA0LjA3MyAwIDAgMSAzOC4wNDEgNjR6Ii8+CiAgPHBhdGggZmlsbD0iIzAwMCIgZD0iTTUyIDEySDEydjQwaDQweiIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik00My40NDg1IDIwLjY0M2MtLjYzNi0xLjEzODItMS41MTgyLTIuMDM1OS0yLjY0NjYtMi42Nzg3UTM5LjExOTcgMTcgMzYuOTg3OSAxN2gtNS43MTA0djE0Ljk5OTRoNS43MTA0cTIuMTMxOCAwIDMuODE0LS45NjQyYzEuMTI4NC0uNjQyOSAyLjAxMDYtMS41MjY4IDIuNjQ2Ni0yLjY2NS42MzUzLTEuMTUxOS45NTMzLTIuNDM3Ni45NTMzLTMuODcwMnMtLjMxOC0yLjcxODktLjk1MzMtMy44NTdtLTIuNTkyNiA2LjUwODdjLS4zNjQ1Ljc1MDItLjg4MjIgMS4zMjUzLTEuNTUzOCAxLjcxMzktLjY3MTUuNDAyMy0xLjQ1MzguNjAyNi0yLjM0NjMuNjAyNmgtMi43NTMzdi05LjkzN2gyLjc1MzNxMS4zMzg5LjAwMDEgMi4zNDYzLjYwMjFjLjY3MTYuMzg4NSAxLjE4OTMuOTY0OCAxLjU1MzggMS43MTQ0LjM2NDQuNzUwMi41NDY0IDEuNjMzNS41NDY0IDIuNjUxN3EuMDAwMSAxLjUyNzEtLjU0NjQgMi42NTIzbS0yMC44MzYyLS44MTY3aDIuNTI0M0wyNS43NzMyIDMyaDMuMzUzNmwtMy41NzEyLTYuMDA4M2MuMDczMi0uMDIzMy4xNDc5LS4wNDQ2LjIyMjUtLjA2NTkuMTY4MS0uMDQ4MS4zMzYyLS4wOTYyLjQ4ODEtLjE2NjUuODE0NC0uNDAxOCAxLjQzOTUtLjk1MTEgMS44NzUxLTEuNjYwNS40NDI2LS43MS42NjQxLTEuNTI2Ny42NjQxLTIuNDY0NnMtLjIxODEtMS43Mjc2LS42NTM3LTIuNDIzOWMtLjQyODgtLjY5NjItMS4wNDI5LTEuMjQ1NS0xLjg0My0xLjYzMzUtLjgwMDEtLjM4ODUtMS43MjU0LS41NzYyLTIuNzc1Mi0uNTc2MmgtNi40MzkzVjMyaDIuOTI1em0wLTYuODk3NGgzLjMyMTZjLjQ5MyAwIC45MjEyLjA5NDIgMS4yODU2LjI2ODEuMzcxNC4xODc3LjY1NzIuNDQxOS44NTcuNzc3MS4xOTk3LjMzNDYuMzAwMi43MjMyLjMwMDIgMS4xNzg0cy0uMDk5OS44NDM3LS4zMDAyIDEuMTkyMWMtLjIwMDMuMzM0Ni0uNDg1Ni41ODk1LS44NTcuNzc2Ni0uMzY0NC4xODcxLS43OTI2LjI2OC0xLjI4NTYuMjY4aC0zLjMyMTZ6Ii8+CiAgPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTE2Ljk5NDEgNDRoMTZ2M2gtMTZ6Ii8+Cjwvc3ZnPgo=", "label": "Ri", "ability": "Vožnja", "rules": "Brži uspravni korak."}, {"name": "RubyMine", "slug": "rubymine", "fact": "IDE za razvoj u Rubyju, uključujući aplikacije zasnovane na Railsu.", "url": "https://www.jetbrains.com/ruby/", "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8cGF0aCBmaWxsPSIjNzI1NkZGIiBkPSJNNTkuOTI3MyAwSDI1Ljk1ODlhNC4wNzMgNC4wNzMgMCAwIDAtMy43NDM0IDIuNDY4TDYuMTQ3NCAzOS45NTg5QzQuNzUgNDMuMjUwMSAzLjUgNDYuMDAwMSA0IDUwLjAwMDFsMS43NSAxMC44ODRjLjUgMi41IDIuNzUwNyAzLjExNiA1IDMuMTE2aDE0LjUwMDFjLjgwNDYgMCAxLjY5OC0uMjM4NSAyLjM2NzYtLjY4NTNsMzQuNTY4OC0yMy40MDM0YTQuMDcyIDQuMDcyIDAgMCAwIDEuODExNy0zLjM4NzRMNjQgNC4wNzI3QzY0IDEuODIzNCA2Mi4xNzY2IDAgNTkuOTI3MyAwIi8+CiAgPHBhdGggZmlsbD0iI0ZFMjg1NyIgZD0iTTE0LjUxOTMgNS44MTg0SDQuMDcyN0MxLjgyMzQgNS44MTg0IDAgNy42NDE4IDAgOS44OTF2MTMuMDkyN2MwIC4xOTI2LjAxNC4zODUxLjA0MDcuNTc2bDUuMjc3MSAzNi45NDM4Yy4yODY5IDIuMDA2NyAyLjAwNSAzLjQ5NjcgNC4wMzIgMy40OTY3aDE1LjQwMDNjNCAwIDUuMjUtMS43NSA3LjUtMy4yNWw3LjI1LTUuMjVjMC0uNDM3NS4xMzg1LTMwLjU4NTIgMC0zMS4wMDAxTDIwLjYxMzkgOC42MDNDMTguNSA2Ljc1MDIgMTcuOTgxNCA1LjgxODQgMTMuNzUgNS44MTg0eiIvPgogIDxwYXRoIGZpbGw9IiNGRjgxMDAiIGQ9Im0xOS41MDIgNDAuODQ3MSAxOC4wODA0IDE2LjM1NWE0LjA3NiA0LjA3NiAwIDAgMCAyLjY1MDguOTgwNGgxMy44NzU1YzIuMjQ5MyAwIDQuMDcyOC0xLjgyMzUgNC4wNzI4LTQuMDcyOFY0Mi42MDEzYTQuMDc0IDQuMDc0IDAgMCAwLTEuNDIyLTMuMDkyM0wzOC4xNzkgMjMuMTU0M2MtMS4xNzk1Ljg0NjMtMTQuNDI5NSAxMS44NDYzLTE4LjY3NyAxNy42OTI4Ii8+CiAgPHBhdGggZmlsbD0iIzAwMCIgZD0iTTUyIDEySDEydjQwaDQweiIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Im00MS44OTUzIDE3LTIuOTc4MyA5Ljg0NjQtLjIyNSAxLjI4NTctLjI1NzItMS4yODU3TDM1LjM0OTIgMTdoLTQuMDcxMXYxNWgyLjg4MThWMjEuMjk2N2wtLjA0My0uNzA3MUwzNy41NjcgMzJoMi4xMjE0bDMuNDkyNS0xMS40ODU2LS4wNDI0Ljc4MjNWMzJoMi44OTI4VjE3em0tMTUuNjI5MSA4Ljc1MzZjLjgxNDUtLjM5MjUgMS40Mzg5LS45NDMgMS44NzUxLTEuNjUwMS40NDI2LS43MTQuNjY0MS0xLjUzNTkuNjY0MS0yLjQ2NDZzLS4yMTgxLTEuNzMxNy0uNjUzNy0yLjQzMTljLS40Mjg4LS43MDAyLTEuMDQyOS0xLjI0MjYtMS44NDMtMS42Mjgzcy0xLjcyNDgtLjU3ODYtMi43NzUxLS41Nzg2aC02LjQzOTR2MTQuOTk5NGgyLjkyNXYtNS42Njc5aDIuNTIwMmwzLjIzMzggNS42Njc5aDMuMzUzNmwtMy41NzQ2LTYuMDA5NGMuMDcxNC0uMDIyNy4xNDQtLjA0MzUuMjE2Ny0uMDY0NC4xNzE1LS4wNDkxLjM0MjktLjA5ODMuNDk3My0uMTcyMW0tNi4yNDU5LTYuMzIxNmgzLjMyMTVjLjQ5MzEgMCAuOTIxMy4wOTI0IDEuMjg1Ny4yNzg0LjM3MTQuMTc3OS42NTcyLjQzNTYuODU3Ljc3MTQuMTk5Ny4zMjc3LjMwMDEuNzIxNS4zMDAxIDEuMTc4MyAwIC40NTY5LS4wOTk4Ljg0NjYtLjMwMDEgMS4xODkzLS4xOTk4LjMzNjMtLjQ4NTYuNTk1OC0uODU3Ljc4MjMtLjM2NDQuMTc3OS0uNzkyNi4yNjgtMS4yODU3LjI2OGgtMy4zMjE1em0tMy4wMjYyIDI0LjU2ODFoMTZ2M2gtMTZ6Ii8+Cjwvc3ZnPgo=", "label": "Ru", "ability": "Rudarski zalet", "rules": "Kratko ubrzaš čim pokupiš ikonu."}, {"name": "RustRover", "slug": "rustrover", "fact": "IDE za razvoj u programskom jeziku Rust.", "url": "https://www.jetbrains.com/rust/", "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0ibm9uZSIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8cGF0aCBmaWxsPSIjMjFENzg5IiBkPSJtNS44MTgzNiA0OC4wNTI0LjAwMTc0IDExLjg3NTVDNS44MjAxIDYyLjE3NzIgNy42NDM1MiA2NCA5Ljg5MjgyIDY0SDIxLjM5OTRjMS4xODg3IDAgMi4zMTg2LS41MTk2IDMuMDkyNC0xLjQyMmwzMi43MDk3LTM2LjE2MDhjLjYzMjUtLjczODMuOTgwNC0xLjY3ODUuOTgwNC0yLjY1MDdWOS44OTEwMmMwLTIuMjQ5MzEtMS44MjM0LTQuMDcyNzItNC4wNzI3LTQuMDcyNzJINDIuNjAwOGMtMS4xODg2IDAtMi4zMTg1LjUxOTU3LTMuMDkyMyAxLjQyMTk3TDYuNzk5MyA0NS40MDExYy0uNjMzMDEuNzM4My0uOTgwOTQgMS42Nzg1LS45ODA5NCAyLjY1MTMiLz4KICA8cGF0aCBmaWxsPSIjMjFENzg5IiBkPSJNNS44MTgzNiA0OS40ODA4djEwLjQ0NjVDNS44MTgzNiA2Mi4xNzY2IDcuNjQxNzcgNjQgOS44OTEwOCA2NEgyMi45ODM3Yy4xOTI2IDAgLjM4NTItLjAxNC41NzYtLjA0MDdsMzYuOTQzNi01LjI3NzFjMi4wMDY3LS4yODY4IDMuNDk2OC0yLjAwNDkgMy40OTY4LTQuMDMydi0xNS42NzNjMC0yLjI0OTktMS44MjQtNC4wNzMzLTQuMDczOS00LjA3MjdsLTE4LjUzODUuMDA0N2MtLjQzNzUgMC0uODcyMS4wNzA0LTEuMjg2OS4yMDg4TDguNjAyOTMgNDMuMzg2MmMtMS42NjI4My41NTQ1LTIuNzg0NTcgMS44NjMzLTIuNzg0NTcgNi4wOTQ2Ii8+CiAgPHBhdGggZmlsbD0iI0ZDODAxRCIgZD0ibTIxLjIxMjkgNDkuODE4NCAxOC43NDUzIDguMDM0YzMuMjkxMyAxLjM5NzQgNi4wNDEzIDIuODk3NCAxMC4wNDEyIDIuMzk3NWwxMC43NS0xLjUwMDFjMi41LS41IDMuMjUtMi4yNTA3IDMuMjUtNC41di0xNS41YzAtLjgwNDYtLjIzODUtMS42OTgtLjY4NTQtMi4zNjc3TDUxLjYxMjQgMTkuMDk3OHoiLz4KICA8cGF0aCBmaWxsPSIjRkUyODU3IiBkPSJtLS4wMDAwMDIgNC4wNzI3Mi4wMDAwMDEgMzMuOTY4MThjMCAxLjYyOTEuOTcxMDUzIDMuMTAxNyAyLjQ2ODA3MSAzLjc0MzRsMTguNzQ1MjMgOC4wMzQxIDMwLjM5OTUtMzAuNzIwNkwzOS45MTEyIDEuODEzNTNDMzkuMTU2LjY4MTMxMSAzNy44ODQ3LjAwMTc1IDM2LjUyMzguMDAxNzVMNC4wNzI3Mi4wMDAwMDNjLTIuMjQ5MzEgMC00LjA3MjcyMiAxLjgyMzQxNi00LjA3MjcyMiA0LjA3MjcxNiIvPgogIDxwYXRoIGZpbGw9IiMwMDAiIGQ9Ik01MiAxMkgxMnY0MGg0MHoiLz4KICA8cGF0aCBmaWxsPSIjZmZmIiBkPSJNMjAuMDE5OCAyNi4zMzQ3aDIuNTI0NEwyNS43NzM1IDMyaDMuMzUzOGwtMy41NzEzLTYuMDA4NWE4IDggMCAwIDEgLjIyMjQtLjA2NTljLjE2ODEtLjA0ODEuMzM2My0uMDk2Mi40ODgxLS4xNjY2LjgxNDUtLjQwMTcgMS40MzktLjk1MTEgMS44NzUzLTEuNjYwNS40NDI1LS43MS42NjQxLTEuNTI2OC42NjQxLTIuNDY0N3MtLjIxODEtMS43Mjc3LS42NTM4LTIuNDIzOWMtLjQyODgtLjY5NjMtMS4wNDI5LTEuMjQ1Ni0xLjg0MzEtMS42MzQyUzI0LjU4NDIgMTcgMjMuNTMzOCAxN2gtNi40Mzk2djE1aDIuOTI1MXptMC02Ljg5N2gzLjMyMTdjLjQ5MzEgMCAuOTIxMy4wOTM2IDEuMjg1Ny4yNjgxLjM3MTQuMTg3MS42NTczLjQ0MTkuODU3Ni43NzcyLjE5OTcuMzM0Ni4zMDAyLjcyMzIuMzAwMiAxLjE3ODRzLS4wOTk5Ljg0MzctLjMwMDIgMS4xOTIxYy0uMjAwMy4zMzQ3LS40ODU2LjU4OTUtLjg1NzYuNzc2Ni0uMzY0NC4xODc3LS43OTI2LjI2ODEtMS4yODU3LjI2ODFoLTMuMzIxN3pNNDMuNTY3MSAzMmwtMy41NzE0LTYuMDA4NWE4IDggMCAwIDEgLjIyMjUtLjA2NTljLjE2ODEtLjA0ODEuMzM2My0uMDk2Mi40ODgxLS4xNjY2LjgxNDUtLjQwMTcgMS40Mzk2LS45NTExIDEuODc1My0xLjY2MDUuNDQyNS0uNzEuNjY0MS0xLjUyNjguNjY0MS0yLjQ2NDdzLS4yMTgyLTEuNzI3Ny0uNjUzOC0yLjQyMzljLS40Mjg4LS42OTYzLTEuMDQzLTEuMjQ1Ni0xLjg0MzEtMS42MzQyUzM5LjAyNCAxNyAzNy45NzM2IDE3SDMxLjUzNHYxNWgyLjkyNTF2LTUuNjY1M2gyLjUyNDRMNDAuMjEyNyAzMnptLTkuMTA2OS0xMi41NjIzaDMuMzIxN2MuNDkzIDAgLjkyMTIuMDkzNiAxLjI4NTcuMjY4MS4zNzE0LjE4NzEuNjU3Mi40NDE5Ljg1Ny43NzcyLjE5OTcuMzM0Ni4zMDAyLjcyMzIuMzAwMiAxLjE3ODRzLS4wOTk5Ljg0MzctLjMwMDIgMS4xOTIxYy0uMjAwNC4zMzQ3LS40ODU2LjU4OTUtLjg1Ny43NzY2LS4zNjQ1LjE4NzctLjc5MjcuMjY4MS0xLjI4NTcuMjY4MWgtMy4zMjE3eiIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0xNi45OTQxIDQ0aDE2djNoLTE2eiIvPgo8L3N2Zz4K", "label": "Ru", "ability": "Rover", "rules": "Ujednačen brži korak i širi domet skupljanja."}].map((product) => {
+          const image = new Image();
+          image.src = product.src;
+          return { ...product, image };
+        });
+        const questions = [{"question": "JetBrains Air je okruženje za razvoj softvera koje podržava rad sa AI agentima.", "answer": true, "explanation": "Air je JetBrainsovo agentno razvojno okruženje, osmišljeno za rad sa AI agentima."}, {"question": "Junie je programski jezik koji je napravio JetBrains.", "answer": false, "explanation": "Junie je JetBrainsov AI agent za programiranje, a ne programski jezik."}, {"question": "All Products Pack obuhvata deset JetBrains IDE-ova.", "answer": true, "explanation": "All Products Pack obuhvata deset IDE-ova, među njima IntelliJ IDEA, PyCharm i WebStorm."}, {"question": "Kotlin je JetBrainsov IDE.", "answer": false, "explanation": "Kotlin je programski jezik koji je razvio JetBrains, a ne IDE."}, {"question": "IntelliJ IDEA pruža podršku za razvoj u Javi i Kotlinu.", "answer": true, "explanation": "IntelliJ IDEA je IDE za razvoj u jezicima kao što su Java i Kotlin."}, {"question": "PyCharm je JetBrainsov IDE prvenstveno namenjen za PHP.", "answer": false, "explanation": "PyCharm je JetBrainsov IDE za Python; PhpStorm je IDE za PHP."}, {"question": "WebStorm je JetBrainsov IDE za JavaScript i TypeScript.", "answer": true, "explanation": "WebStorm je JetBrainsov IDE za razvoj u JavaScriptu i TypeScriptu."}, {"question": "PhpStorm je JetBrainsov programski jezik.", "answer": false, "explanation": "PhpStorm je IDE za PHP; sam PHP je programski jezik."}, {"question": "GoLand je JetBrainsov IDE za razvoj u Go jeziku.", "answer": true, "explanation": "GoLand je JetBrainsov IDE namenjen razvoju u Go jeziku."}, {"question": "Rider je JetBrainsov IDE za razvoj u Rustu.", "answer": false, "explanation": "Rider je JetBrainsov IDE za .NET razvoj; RustRover je IDE za Rust."}, {"question": "CLion je JetBrainsov IDE za C i C++.", "answer": true, "explanation": "CLion je JetBrainsov IDE za razvoj u C i C++."}, {"question": "DataGrip je JetBrainsov IDE za Ruby.", "answer": false, "explanation": "DataGrip je namenjen radu sa bazama podataka, dok je RubyMine IDE za Ruby."}, {"question": "RubyMine je JetBrainsov IDE za Ruby.", "answer": true, "explanation": "RubyMine je JetBrainsov IDE za razvoj u Rubyju."}, {"question": "RustRover je JetBrainsov IDE za Go.", "answer": false, "explanation": "RustRover je JetBrainsov IDE za Rust; GoLand je IDE za Go."}, {"question": "Java je programski jezik, a ne JetBrainsov IDE.", "answer": true, "explanation": "Java je programski jezik; IntelliJ IDEA je jedan od IDE-a za razvoj u Javi."}, {"question": "Air je JetBrainsov programski jezik.", "answer": false, "explanation": "Air je JetBrainsovo razvojno okruženje za rad sa AI agentima, a ne jezik."}];
+        const mascot = "data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPCEtLSBHZW5lcmF0b3I6IEFkb2JlIElsbHVzdHJhdG9yIDI3LjMuMSwgU1ZHIEV4cG9ydCBQbHVnLUluIC4gU1ZHIFZlcnNpb246IDYuMDAgQnVpbGQgMCkgIC0tPgo8c3ZnIHZlcnNpb249IjEuMSIgaWQ9IkxheWVyXzEiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIHg9IjBweCIgeT0iMHB4IgoJIHZpZXdCb3g9IjAgMCAxNTAgMTUwIiBzdHlsZT0iZW5hYmxlLWJhY2tncm91bmQ6bmV3IDAgMCAxNTAgMTUwOyIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+CjxzdHlsZSB0eXBlPSJ0ZXh0L2NzcyI+Cgkuc3Qwe2ZpbGw6IzdGNTJGRjt9Cgkuc3Qxe2ZpbGw6I0ZGRkZGRjt9Cgkuc3Qye2ZpbGw6I0ZFMjg1Nzt9Cjwvc3R5bGU+CjxnPgoJPGc+CgkJPGc+CgkJCTxwYXRoIGNsYXNzPSJzdDAiIGQ9Ik0xMDguNCw3MC4yYy0yLjEsMC00LTEuNC00LjUtMy42Yy0wLjYtMi41LDEtNSwzLjQtNS41YzAuMy0wLjEsMTYtMy45LDI0LjMtMTIuNmM4LjEtOC42LDguMi0yMi4yLDguMi0yMi4zCgkJCQljMC0yLjUsMi4xLTQuNiw0LjYtNC42YzAsMCwwLDAsMCwwYzIuNSwwLDQuNiwyLDQuNiw0LjZjMCwwLjcsMCwxNy40LTEwLjgsMjguN2MtMTAuMiwxMC43LTI4LjEsMTUtMjguOCwxNS4yCgkJCQlDMTA5LjEsNzAuMiwxMDguNyw3MC4yLDEwOC40LDcwLjJ6Ii8+CgkJPC9nPgoJCTxnPgoJCQk8cGF0aCBjbGFzcz0ic3QwIiBkPSJNNS42LDExMC40Yy0wLjMsMC0wLjUsMC0wLjgtMC4xYy0yLjUtMC40LTQuMi0yLjgtMy44LTUuM2MwLjEtMC40LDEuOS0xMSw5LjYtMjIuMwoJCQkJYzguNC0xMi4zLDIwLTIwLjksMjAuNS0yMS4zYzIuMS0xLjUsNC45LTEuMSw2LjQsMWMxLjUsMi4xLDEuMSw0LjktMSw2LjRjLTAuMSwwLjEtMTAuOSw4LTE4LjMsMTljLTYuNSw5LjYtOC4xLDE4LjYtOC4xLDE4LjcKCQkJCUM5LjcsMTA4LjgsNy44LDExMC40LDUuNiwxMTAuNHoiLz4KCQk8L2c+CgkJPGc+CgkJCTxwYXRoIGNsYXNzPSJzdDAiIGQ9Ik0zOSw4OS44bDY4LjItNC44YzUuMy0wLjQsOS4zLTUsOS0xMC4zbC0zLjgtNTRjLTAuNi04LjYtMTAuOC0xMi45LTE3LjQtNy4yTDcxLjcsMzMuOQoJCQkJYy0xLjMsMS4xLTMuMiwxLjMtNC43LDAuM2wtMjUuOS0xN2MtNy4zLTQuNy0xNi44LDAuOS0xNi4yLDkuNmwzLjgsNTMuOUMyOS4xLDg2LjEsMzMuNyw5MC4xLDM5LDg5Ljh6Ii8+CgkJPC9nPgoJCTxnPgoJCQk8Zz4KCQkJCTxwYXRoIGNsYXNzPSJzdDAiIGQ9Ik01Mi41LDEzOS4xaC04LjdjLTIuNSwwLTQuNi0yLjEtNC42LTQuNnMyLjEtNC42LDQuNi00LjZoNS4xbDExLjUtNDUuNmMwLjYtMi41LDMuMS00LDUuNi0zLjMKCQkJCQljMi41LDAuNiw0LDMuMSwzLjMsNS42TDU3LDEzNS42QzU2LjUsMTM3LjYsNTQuNiwxMzkuMSw1Mi41LDEzOS4xeiIvPgoJCQk8L2c+CgkJCTxnPgoJCQkJPHBhdGggY2xhc3M9InN0MCIgZD0iTTk3LjIsMTM5LjFoLTguN2MtMi4xLDAtNC0xLjQtNC41LTMuNUw3MS43LDg2LjVjLTAuNi0yLjUsMC45LTUsMy4zLTUuNmMyLjUtMC42LDUsMC45LDUuNiwzLjNsMTEuNSw0NS42CgkJCQkJaDUuMWMyLjUsMCw0LjYsMi4xLDQuNiw0LjZTOTkuOCwxMzkuMSw5Ny4yLDEzOS4xeiIvPgoJCQk8L2c+CgkJPC9nPgoJCTxnPgoJCQk8Zz4KCQkJCTxnPgoJCQkJCTxwYXRoIGQ9Ik0xMDUuNiw4MC4zbC02NS43LDQuNmMtMy4zLDAuMi02LjItMi4zLTYuNS01LjZsLTIuMS0zMC43Yy0wLjItMy4zLDIuMy02LjIsNS42LTYuNWw2NS43LTQuNmMzLjMtMC4yLDYuMiwyLjMsNi41LDUuNgoJCQkJCQlsMi4xLDMwLjdDMTExLjUsNzcuMSwxMDksODAsMTA1LjYsODAuM3oiLz4KCQkJCTwvZz4KCQkJPC9nPgoJCQk8Zz4KCQkJCTxnPgoJCQkJCTxwYXRoIGNsYXNzPSJzdDEiIGQ9Ik01NS40LDUxLjljNC41LDAsOC4yLDMuNSw4LjUsOGMwLjIsMi4zLTAuNiw0LjUtMi4xLDYuMnMtMy42LDIuOC01LjksMi45Yy0wLjIsMC0wLjQsMC0wLjYsMAoJCQkJCQljLTQuNSwwLTguMi0zLjUtOC41LThjLTAuMi0yLjMsMC42LTQuNSwyLjEtNi4yYzEuNS0xLjcsMy42LTIuOCw1LjktMi45QzU1LDUxLjksNTUuMiw1MS45LDU1LjQsNTEuOSBNNTUuNCw0Ny4xCgkJCQkJCWMtMC4zLDAtMC42LDAtMC45LDBjLTcuNCwwLjUtMTMsNi45LTEyLjQsMTQuM2MwLjUsNy4xLDYuNCwxMi41LDEzLjQsMTIuNWMwLjMsMCwwLjYsMCwwLjksMGM3LjQtMC41LDEzLTYuOSwxMi40LTE0LjMKCQkJCQkJQzY4LjMsNTIuNSw2Mi40LDQ3LjEsNTUuNCw0Ny4xTDU1LjQsNDcuMXoiLz4KCQkJCTwvZz4KCQkJCTxnPgoJCQkJCTxwYXRoIGNsYXNzPSJzdDEiIGQ9Ik04Ni45LDQ5LjhjNC41LDAsOC4yLDMuNSw4LjUsOGMwLjIsMi4zLTAuNiw0LjUtMi4xLDYuMnMtMy42LDIuOC01LjksMi45Yy0wLjIsMC0wLjQsMC0wLjYsMAoJCQkJCQljLTQuNSwwLTguMi0zLjUtOC41LThjLTAuMi0yLjMsMC42LTQuNSwyLjEtNi4yYzEuNS0xLjcsMy42LTIuOCw1LjktMi45Qzg2LjUsNDkuOCw4Ni43LDQ5LjgsODYuOSw0OS44IE04Ni45LDQ0LjkKCQkJCQkJYy0wLjMsMC0wLjYsMC0wLjksMGMtNy40LDAuNS0xMyw2LjktMTIuNCwxNC4zYzAuNSw3LjEsNi40LDEyLjUsMTMuNCwxMi41YzAuMywwLDAuNiwwLDAuOSwwYzcuNC0wLjUsMTMtNi45LDEyLjQtMTQuMwoJCQkJCQlDOTkuOCw1MC40LDkzLjksNDQuOSw4Ni45LDQ0LjlMODYuOSw0NC45eiIvPgoJCQkJPC9nPgoJCQk8L2c+CgkJCTxnPgoJCQkJPGc+CgkJCQkJPGc+CgkJCQkJCTxwYXRoIGNsYXNzPSJzdDEiIGQ9Ik02Ni40LDc0LjljMS45LDAuNyw0LDAuOSw1LjksMC43YzItMC4yLDQtMC43LDUuOC0xLjdjMS4xLTAuNywwLjEtMi40LTEtMS43Yy0yLjksMS44LTcuMSwyLjEtMTAuMiwwLjgKCQkJCQkJCWMtMC41LTAuMi0xLjEsMC4yLTEuMiwwLjdDNjUuNSw3NC4yLDY1LjksNzQuNyw2Ni40LDc0LjlMNjYuNCw3NC45eiIvPgoJCQkJCTwvZz4KCQkJCTwvZz4KCQkJPC9nPgoJCTwvZz4KCTwvZz4KPC9nPgo8L3N2Zz4K";
+        const ROUND_SECONDS = 30;
+        const CLONE_LIFETIME = 4;
+        const CLONE_COOLDOWN = 6;
+        const TOKEN_WARNING = 1.05;
+        const WAVE_INTERVAL = 4.15;
+        const TOKEN_LIFETIME = 11;
+        const PLAYER_RADIUS = 18;
+        const CLONE_FIELD = 72;
+        const arena = document.getElementById("arena");
+        const stage = document.getElementById("stage");
+        const context = arena.getContext("2d");
+        const layer = document.getElementById("phase-layer");
+        const phaseTitle = document.getElementById("phase-title");
+        const phaseCopy = document.getElementById("phase-copy");
+        const startButton = document.getElementById("start-button");
+        const clock = document.getElementById("clock");
+        const scores = [document.getElementById("score-left"), document.getElementById("score-right")];
+        const announcer = document.getElementById("announcer");
+        const toolStrip = document.getElementById("tool-strip");
+        const keys = new Set();
+        const home = document.getElementById("lucky-home");
+        const finalButton = document.getElementById("final-button");
+        const final = document.getElementById("lucky-final");
+        const puzzleRoot = document.getElementById("puzzle-root");
+        const stickerCount = document.getElementById("sticker-count");
+        const quizQuestion = document.getElementById("quiz-question");
+        const quizResult = document.getElementById("quiz-result");
+        const yes = document.getElementById("quiz-yes");
+        const no = document.getElementById("quiz-no");
+        const redeem = document.getElementById("redeem");
+        const powerLabels = [document.getElementById("power-left"), document.getElementById("power-right")];
+        let clearPuzzle;
+        let roundWinner = null;
+        let stickers = 0;
+        let claimed = false;
+        let answered = false;
+        let questionIndex = 0;
+        let question;
+        let tiePriority = 0;
+
+        function showStickers() {
+          stickerCount.textContent = `Igrač ${roundWinner + 1} · ${stickers} ${stickers === 1 ? "stiker" : "stikera"}${claimed ? " · preuzeto" : ""}`;
+        }
+
+        function resetFinal() {
+          clearPuzzle?.();
+          clearPuzzle = null;
+          roundWinner = null;
+          stickers = 0;
+          claimed = false;
+          answered = false;
+          final.hidden = true;
+          finalButton.hidden = true;
+          quizResult.textContent = "";
+        }
+
+        function openFinal() {
+          if (roundWinner === null || !final.hidden) return;
+          final.hidden = false;
+          finalButton.hidden = true;
+          showStickers();
+          question = questions[questionIndex++ % questions.length];
+          quizQuestion.textContent = question.question;
+          yes.disabled = no.disabled = redeem.disabled = false;
+          clearPuzzle = LuckyPuzzle.mount(puzzleRoot, products, mascot, () => yes.focus());
+          document.getElementById("lucky-final-title").focus();
+        }
+
+        function answerQuiz(value) {
+          if (final.hidden || answered || claimed) return;
+          answered = true;
+          yes.disabled = no.disabled = true;
+          const correct = value === question.answer;
+          if (correct) stickers += 1;
+          quizResult.textContent = `${correct ? "Tačno. Dobijaš bonus stiker!" : "Ovog puta bez bonusa. Osvojeni stiker je tvoj."} ${question.explanation}`;
+          showStickers();
+          redeem.focus();
+        }
+
+        finalButton.addEventListener("click", openFinal);
+        yes.addEventListener("click", () => answerQuiz(true));
+        no.addEventListener("click", () => answerQuiz(false));
+        redeem.addEventListener("click", () => {
+          if (claimed || final.hidden) return;
+          claimed = true;
+          yes.disabled = no.disabled = redeem.disabled = true;
+          showStickers();
+        });
+        const colors = { coral: "#ed594b", blue: "#2857d8", ink: "#171714", paper: "#f4eddd", token: "#f4b52f" };
+
+        let width = 0;
+        let height = 0;
+        let phase = "ready";
+        let elapsed = 0;
+        let previousFrame = 0;
+        let waveNumber = 0;
+        let nextWaveAt = 0;
+        let pendingWave = null;
+        let tokens = [];
+        let popups = [];
+        let audioContext = null;
+        let lastClock = -1;
+        let lastCooldownLabel = "";
+
+        const players = [
+          { id: 0, x: 0, y: 0, score: 0, cooldownUntil: 0, clone: null, color: colors.coral, controls: { up: "KeyW", down: "KeyS", left: "KeyA", right: "KeyD" } },
+          { id: 1, x: 0, y: 0, score: 0, cooldownUntil: 0, clone: null, color: colors.blue, controls: { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight" } },
+        ];
+
+        function resizeCanvas() {
+          const rect = arena.getBoundingClientRect();
+          const ratio = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+          width = rect.width;
+          height = rect.height;
+          arena.width = Math.round(width * ratio);
+          arena.height = Math.round(height * ratio);
+          context.setTransform(ratio, 0, 0, ratio, 0, 0);
+          if (phase !== "running") placePlayers();
+          else players.forEach((player) => {
+            player.x = clamp(player.x, PLAYER_RADIUS, width - PLAYER_RADIUS);
+            player.y = clamp(player.y, PLAYER_RADIUS, height - PLAYER_RADIUS);
+          });
+          draw();
+        }
+
+        function clamp(value, min, max) {
+          return Math.max(min, Math.min(max, value));
+        }
+
+        function placePlayers() {
+          players[0].x = width * 0.19;
+          players[0].y = height * 0.51;
+          players[1].x = width * 0.81;
+          players[1].y = height * 0.49;
+        }
+
+        function formatTime(seconds) {
+          const safe = Math.max(0, Math.ceil(seconds));
+          return `00:${String(safe).padStart(2, "0")}`;
+        }
+
+        function updateScoreboard() {
+          const remaining = Math.max(0, ROUND_SECONDS - elapsed);
+          const shownTime = Math.ceil(remaining);
+          if (shownTime !== lastClock) {
+            clock.textContent = formatTime(remaining);
+            clock.classList.toggle("urgent", remaining <= 5);
+            lastClock = shownTime;
+          }
+          players.forEach((player, index) => {
+            const cooldown = Math.max(0, player.cooldownUntil - elapsed);
+            const label = cooldown > 0 ? `KLON: ${cooldown.toFixed(1)} s` : "KLON: SPREMAN";
+            const control = document.querySelectorAll(".player-controls")[index];
+            if (label !== lastCooldownLabel.split("|")[index]) {
+              control.textContent = `${index === 0 ? "WASD · E" : "STRELICE · ENTER"} · ${label}`;
+              const labels = lastCooldownLabel ? lastCooldownLabel.split("|") : ["", ""];
+              labels[index] = label;
+              lastCooldownLabel = labels.join("|");
+            }
+            scores[index].textContent = String(player.score);
+            const power = elapsed < player.powerUntil ? player.powerProduct : null;
+            const status = power
+              ? `Igrač ${index+1} · ${power.name} · ${power.ability} (${Math.ceil(player.powerUntil-elapsed)} s)`
+              : `Igrač ${index+1} · Pokupi ikonu`;
+            if (status !== powerLabels[index].textContent) powerLabels[index].textContent = status;
+          });
+        }
+
+        function startRound() {
+          resetFinal();
+          home.hidden = true;
+          keys.clear();
+          elapsed = 0;
+          waveNumber = 0;
+          nextWaveAt = 0;
+          pendingWave = null;
+          tokens = [];
+          popups = [];
+          lastClock = -1;
+          lastCooldownLabel = "";
+          players.forEach((player) => {
+            player.score = 0;
+            player.cloneScore = 0;
+            player.power = null;
+            player.powerProduct = null;
+            player.powerSince = 0;
+            player.powerUntil = 0;
+            player.cooldownUntil = 0;
+            player.clone = null;
+          });
+          placePlayers();
+          phase = "running";
+          layer.hidden = true;
+          toolStrip.hidden = true;
+          announcer.textContent = "Runda počinje. Prvi talas žetona je najavljen.";
+          updateScoreboard();
+          announceWave();
+          previousFrame = performance.now();
+        }
+
+        function endRound() {
+          phase = "finished";
+          keys.clear();
+          const [left, right] = players.map((player) => player.score);
+          const result = left === right ? "NEREŠENO!" : left > right ? "POBEDA IGRAČA 1!" : "POBEDA IGRAČA 2!";
+          phaseTitle.hidden = false;
+          phaseTitle.textContent = result;
+          roundWinner = left === right ? null : left > right ? 0 : 1;
+          stickers = roundWinner === null ? 0 : 1;
+          finalButton.hidden = roundWinner === null;
+          phaseCopy.textContent = `Rezultat ${left} : ${right} · Poeni klonova ${players[0].cloneScore} : ${players[1].cloneScore}${roundWinner === null ? "" : " · Pobednik osvaja stiker"}`;
+          toolStrip.hidden = false;
+          startButton.textContent = roundWinner === null ? "REVANŠ · SPACE" : "REVANŠ";
+          layer.hidden = false;
+          announcer.textContent = `Vreme je isteklo. ${result} Rezultat ${left} prema ${right}.`;
+        }
+
+        function newTokenSpot(chosen) {
+          const marginX = Math.max(48, width * 0.075);
+          const marginY = Math.max(48, height * 0.12);
+          let point = { x: width / 2, y: height / 2 };
+          for (let attempt = 0; attempt < 30; attempt += 1) {
+            point = {
+              x: marginX + Math.random() * Math.max(1, width - marginX * 2),
+              y: marginY + Math.random() * Math.max(1, height - marginY * 2),
+            };
+            if (chosen.every((other) => Math.hypot(point.x - other.x, point.y - other.y) > 105)) break;
+          }
+          return point;
+        }
+
+        function announceWave() {
+          waveNumber += 1;
+          const count = waveNumber % 2 === 0 ? 4 : 3;
+          const spots = [];
+          
+          for (let index = 0; index < count; index += 1) {
+            const product = products[((waveNumber - 1) * 3 + index) % products.length];
+            spots.push({ ...newTokenSpot(spots), product });
+          }
+          pendingWave = { spots, arrivesAt: elapsed + TOKEN_WARNING };
+          nextWaveAt = elapsed + WAVE_INTERVAL;
+        }
+
+        function releaseWave() {
+          if (!pendingWave || elapsed < pendingWave.arrivesAt) return;
+          pendingWave.spots.forEach((spot) => tokens.push({ ...spot, bornAt: elapsed }));
+          pendingWave = null;
+        }
+
+        function activateClone(player) {
+          if (elapsed < player.cooldownUntil) return;
+          player.clone = { x: player.x, y: player.y, expiresAt: elapsed + CLONE_LIFETIME };
+          player.cooldownUntil = elapsed + CLONE_COOLDOWN;
+          announcer.textContent = `Igrač ${player.id + 1} je ostavio klona na mestu. Klon skuplja žetone još četiri sekunde.`;
+        }
+
+        function movePlayers(delta) {
+          players.forEach((player) => {
+            let dx = Number(keys.has(player.controls.right)) - Number(keys.has(player.controls.left));
+            let dy = Number(keys.has(player.controls.down)) - Number(keys.has(player.controls.up));
+            if (dx && dy) {
+              dx *= Math.SQRT1_2;
+              dy *= Math.SQRT1_2;
+            }
+            const motion = LuckyPowers.step(player, dx, dy, elapsed, delta);
+            player.x = clamp(player.x + motion.dx * motion.speed * delta, PLAYER_RADIUS + 2, width - PLAYER_RADIUS - 2);
+            player.y = clamp(player.y + motion.dy * motion.speed * delta, PLAYER_RADIUS + 2, height - PLAYER_RADIUS - 2);
+            if (player.clone && elapsed >= player.clone.expiresAt) player.clone = null;
+          });
+        }
+
+        function collectTokens() {
+          tokens = tokens.filter((token) => {
+            if (elapsed - token.bornAt >= TOKEN_LIFETIME) return false;
+            const candidates = [];
+            players.forEach((player) => {
+              const playerDistance = Math.hypot(token.x - player.x, token.y - player.y);
+              const reach = player.power === "RustRover" && elapsed < player.powerUntil ? 40 : PLAYER_RADIUS + 13;
+              if (playerDistance <= reach) candidates.push({ player, distance: playerDistance });
+              if (player.clone) {
+                const cloneDistance = Math.hypot(token.x - player.clone.x, token.y - player.clone.y);
+                if (cloneDistance <= CLONE_FIELD) candidates.push({ player, distance: cloneDistance + 0.01, clone: true });
+              }
+            });
+            if (!candidates.length) return true;
+            candidates.sort((a, b) => a.distance - b.distance ||
+              Number(b.player.id === tiePriority) - Number(a.player.id === tiePriority));
+            const { player: winner, clone } = candidates[0];
+            if (candidates.some(candidate => candidate.player !== winner && candidate.distance === candidates[0].distance)) {
+              tiePriority = 1 - tiePriority;
+            }
+            winner.powerProduct = token.product;
+            winner.power = token.product.name;
+            winner.powerSince = elapsed;
+            winner.powerUntil = elapsed + 4;
+            if (winner.power === "Junie") winner.cooldownUntil = Math.max(elapsed, winner.cooldownUntil - 2);
+            if (clone) winner.cloneScore += 1;
+            winner.score += 1;
+            popups.push({ x: token.x, y: token.y, text: `${clone ? "KLON +1" : "+1"} · ${token.product.name}`, clone, color: winner.color, until: elapsed + 0.75 });
+            scores[winner.id].textContent = String(winner.score);
+            announcer.textContent = `${token.product.name} · ${token.product.ability}, +1 za igrača ${winner.id + 1}. Rezultat ${players[0].score} prema ${players[1].score}.`;
+            playPickup();
+            return false;
+          });
+          popups = popups.filter((popup) => elapsed < popup.until);
+        }
+
+        function playPickup() {
+          try {
+            const Audio = window.AudioContext || window.webkitAudioContext;
+            if (!Audio) return;
+            if (!audioContext) audioContext = new Audio();
+            if (audioContext.state === "suspended") audioContext.resume();
+            const oscillator = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            const now = audioContext.currentTime;
+            oscillator.type = "sine";
+            oscillator.frequency.setValueAtTime(660, now);
+            oscillator.frequency.exponentialRampToValueAtTime(990, now + 0.075);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.16, now + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+            oscillator.connect(gain);
+            gain.connect(audioContext.destination);
+            oscillator.start(now);
+            oscillator.stop(now + 0.14);
+          } catch (_error) {
+            // Zvuk je dodatak; igra ostaje potpuno igriva ako pregledač ne dozvoli audio.
+          }
+        }
+
+        function drawCourt() {
+          context.clearRect(0, 0, width, height);
+          context.fillStyle = colors.paper;
+          context.fillRect(0, 0, width, height);
+          context.save();
+          context.strokeStyle = "#17171418";
+          context.lineWidth = 1;
+          const grid = 42;
+          for (let x = grid; x < width; x += grid) {
+            context.beginPath();
+            context.moveTo(x, 0);
+            context.lineTo(x, height);
+            context.stroke();
+          }
+          for (let y = grid; y < height; y += grid) {
+            context.beginPath();
+            context.moveTo(0, y);
+            context.lineTo(width, y);
+            context.stroke();
+          }
+          context.strokeStyle = "#17171485";
+          context.lineWidth = 2;
+          context.setLineDash([9, 9]);
+          context.beginPath();
+          context.moveTo(width / 2, 0);
+          context.lineTo(width / 2, height);
+          context.stroke();
+          context.setLineDash([]);
+          context.beginPath();
+          context.arc(width / 2, height / 2, Math.min(62, height * 0.16), 0, Math.PI * 2);
+          context.stroke();
+          context.strokeStyle = colors.ink;
+          context.lineWidth = 4;
+          context.strokeRect(2, 2, width - 4, height - 4);
+          context.restore();
+        }
+
+        function drawProduct(token, incoming = false) {
+          const { x, y, product } = token;
+          const size = Math.max(28, Math.min(52, width / 14));
+          context.save();
+          context.translate(x, y);
+          context.fillStyle = colors.paper;
+          context.strokeStyle = colors.ink;
+          context.lineWidth = 2;
+          if (incoming) context.setLineDash([5, 5]);
+          context.beginPath();
+          context.arc(0, 0, size * 0.67, 0, Math.PI * 2);
+          context.fill();
+          context.stroke();
+          context.setLineDash([]);
+          context.globalAlpha = incoming ? 0.6 : 1;
+          if (product.image.complete && product.image.naturalWidth > 0) {
+            const ratio = Math.min(size / product.image.naturalWidth, size / product.image.naturalHeight);
+            const iconWidth = product.image.naturalWidth * ratio;
+            const iconHeight = product.image.naturalHeight * ratio;
+            context.drawImage(product.image, -iconWidth / 2, -iconHeight / 2, iconWidth, iconHeight);
+          } else {
+            context.font = "900 14px system-ui";
+            context.fillStyle = colors.ink;
+            context.textAlign = "center";
+            context.fillText(product.label, 0, 5);
+          }
+          context.globalAlpha = 1;
+          context.font = "900 13px system-ui";
+          context.textAlign = "center";
+          context.lineWidth = 4;
+          context.strokeStyle = colors.paper;
+          context.fillStyle = colors.ink;
+          const labelY = size * 0.67 + 15;
+          context.strokeText(product.name, 0, labelY);
+          context.fillText(product.name, 0, labelY);
+          context.restore();
+        }
+
+        function drawPlayerShape(player, x, y, scale = 1, alpha = 1) {
+          context.save();
+          context.globalAlpha = alpha;
+          context.translate(x, y);
+          context.fillStyle = player.color;
+          context.strokeStyle = colors.ink;
+          context.lineWidth = 3;
+          if (player.id === 0) {
+            context.beginPath();
+            context.arc(0, 0, PLAYER_RADIUS * scale, 0, Math.PI * 2);
+            context.fill();
+            context.stroke();
+            context.strokeStyle = colors.paper;
+            context.lineWidth = 4;
+            context.beginPath();
+            context.moveTo(-8 * scale, -7 * scale);
+            context.lineTo(8 * scale, 7 * scale);
+            context.stroke();
+          } else {
+            context.rotate(Math.PI / 4);
+            context.beginPath();
+            context.rect(-PLAYER_RADIUS * scale * 0.78, -PLAYER_RADIUS * scale * 0.78, PLAYER_RADIUS * scale * 1.56, PLAYER_RADIUS * scale * 1.56);
+            context.fill();
+            context.stroke();
+            context.rotate(-Math.PI / 4);
+            context.strokeStyle = colors.paper;
+            context.lineWidth = 3;
+            context.beginPath();
+            context.moveTo(-7 * scale, 0);
+            context.lineTo(7 * scale, 0);
+            context.stroke();
+          }
+          context.restore();
+        }
+
+        function drawClone(player) {
+          if (!player.clone) return;
+          const clone = player.clone;
+          const fraction = Math.max(0, (clone.expiresAt - elapsed) / CLONE_LIFETIME);
+          context.save();
+          context.globalAlpha = 0.55;
+          context.strokeStyle = player.color;
+          context.lineWidth = 2;
+          context.setLineDash([7, 5]);
+          context.beginPath();
+          context.arc(clone.x, clone.y, CLONE_FIELD, 0, Math.PI * 2);
+          context.stroke();
+          context.setLineDash([]);
+          context.beginPath();
+          context.arc(clone.x, clone.y, CLONE_FIELD, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fraction);
+          context.lineWidth = 5;
+          context.stroke();
+          context.restore();
+          drawPlayerShape(player, clone.x, clone.y, 0.88, 0.5);
+          context.save();
+          context.fillStyle = colors.ink;
+          context.font = "900 9px 'Avenir Next', Avenir, sans-serif";
+          context.textAlign = "center";
+          context.fillText("KOPIJA", clone.x, clone.y + 34);
+          context.restore();
+        }
+
+        function drawPopups() {
+          popups.forEach((popup) => {
+            const left = Math.max(0, (popup.until - elapsed) / 0.75);
+            context.save();
+            context.globalAlpha = left;
+            context.fillStyle = popup.color;
+            context.strokeStyle = colors.paper;
+            context.lineWidth = 4;
+            context.font = popup.clone ? "1000 34px 'Avenir Next', Avenir, sans-serif" : "1000 23px 'Avenir Next', Avenir, sans-serif";
+            if (popup.clone) {
+              context.beginPath();
+              context.arc(popup.x, popup.y, 20 + 38 * (1 - left), 0, 2 * Math.PI);
+              context.strokeStyle = popup.color;
+              context.stroke();
+              context.strokeStyle = colors.paper;
+            }
+            context.textAlign = "center";
+            const halfText = context.measureText(popup.text).width / 2 + 6;
+            const textX = halfText * 2 < width ? clamp(popup.x, halfText, width - halfText) : width / 2;
+            const textY = Math.max(30, popup.y - 22 * (1 - left));
+            context.strokeText(popup.text, textX, textY, width - 12);
+            context.fillText(popup.text, textX, textY, width - 12);
+            context.restore();
+          });
+        }
+
+        function draw() {
+          if (!context || !width || !height) return;
+          drawCourt();
+          tokens.forEach((token) => drawProduct(token));
+          if (pendingWave) pendingWave.spots.forEach((spot) => drawProduct(spot, true));
+          players.forEach(drawClone);
+          players.forEach((player) => {
+            drawPlayerShape(player, player.x, player.y);
+            if (phase !== "running" || elapsed >= player.powerUntil) return;
+            context.save();
+            context.textAlign = "center";
+            context.font = "800 20px system-ui";
+            context.fillStyle = colors.ink;
+            const marker = player.power === "CLion" ? "🦁" : player.power === "PyCharm" ? "🐍" : player.power === "Air" ? "⚡" : player.powerProduct.label;
+            context.fillText(marker, player.x, Math.max(18, player.y - 23));
+            context.restore();
+          });
+          drawPopups();
+          if (phase === "running" && pendingWave) {
+            context.save();
+            context.fillStyle = colors.ink;
+            context.font = "1000 11px 'Avenir Next', Avenir, sans-serif";
+            context.textAlign = "left";
+            context.fillText(`TALAS ${waveNumber} STIŽE`, 17, 25);
+            context.restore();
+          }
+        }
+
+        function frame(now) {
+          const delta = Math.min(0.05, Math.max(0, (now - previousFrame) / 1000));
+          previousFrame = now;
+          if (phase === "running") {
+            elapsed += delta;
+            if (elapsed >= ROUND_SECONDS) {
+              elapsed = ROUND_SECONDS;
+              updateScoreboard();
+              endRound();
+            } else {
+              if (!pendingWave && elapsed >= nextWaveAt) announceWave();
+              releaseWave();
+              movePlayers(delta);
+              collectTokens();
+              updateScoreboard();
+            }
+          }
+          draw();
+          requestAnimationFrame(frame);
+        }
+
+        window.addEventListener("keydown", (event) => {
+          if (event.target instanceof Element && event.target.closest("button, a, summary")) return;
+          if (event.code === "Space") {
+            event.preventDefault();
+            if (phase === "ready" && !event.repeat) startRound();
+            else if (phase === "finished" && !event.repeat) {
+              if (roundWinner !== null && final.hidden) openFinal();
+              else if (roundWinner === null || claimed || answered) startRound();
+            }
+            return;
+          }
+          if (event.code.startsWith("Arrow")) event.preventDefault();
+          if ((event.code === "Enter" || event.code === "KeyE") && event.repeat) return;
+          keys.add(event.code);
+          if (phase === "running") {
+            if (event.code === "KeyE") activateClone(players[0]);
+            if (event.code === "Enter") activateClone(players[1]);
+          }
+        });
+
+        window.addEventListener("keyup", (event) => keys.delete(event.code));
+        window.addEventListener("blur", () => keys.clear());
+        window.addEventListener("resize", resizeCanvas);
+        stage.addEventListener("pointerdown", (event) => {
+          if (phase === "ready" && event.target === arena) startRound();
+        });
+        startButton.addEventListener("click", startRound);
+        arena.addEventListener("contextmenu", (event) => event.preventDefault());
+
+        resizeCanvas();
+        placePlayers();
+        draw();
+        requestAnimationFrame(frame);
+        const check = (value, message) => { if (!value) throw Error(message); };
+        const product = name => products.find(item => item.name === name);
+        let stamp = performance.now();
+        const frames = count => { while (count--) cb(stamp += 45); };
+        const press = (code, target = document.body) => target.dispatchEvent(new KeyboardEvent("keydown",{code,bubbles:true,cancelable:true}));
+        const collect = (name, x, y) => {
+          tokens = [{product:product(name), x,y,bornAt:elapsed}];
+          collectTokens();
+        };
+        try {
+          check(products.length === 12 && !home.hidden, "catalog and lobby");
+          check(products.every(p => p.src.startsWith("data:image/svg+xml")),"embedded images");
+          press("Space");
+          check(phase === "running" && home.hidden,"game starts");
+          collect("Air",players[0].x,players[0].y);
+          check(players[0].score===1 && LuckyPowers.step(players[0],1,0,elapsed,.01).speed>250,"Air speed");
+          check(LuckyPowers.step(players[0],0,0,elapsed,.01).dx===0,"idle stays put");
+          activateClone(players[1]);
+          players[1].x -= 110;
+          collect("PyCharm",players[1].clone.x,players[1].clone.y);
+          check(players[1].score===1 && players[1].power==="PyCharm","clone ownership");
+          check(LuckyPowers.step(players[1],1,0,elapsed+.2,.01).dy!==0,"PyCharm sway");
+          check(LuckyPowers.step(players[1],1,0,elapsed+4,.01).speed===250,"expiry");
+          collect("CLion",players[0].x,players[0].y);
+          check(LuckyPowers.step(players[0],1,0,elapsed,.01).speed>400,"CLion dash");
+          check(LuckyPowers.step(players[0],1,0,elapsed+.6,.01).speed===250,"dash ends");
+          tokens=[];
+          nextWaveAt=99;
+          pendingWave=null;
+          frames(680);
+          check(phase==="finished"&&roundWinner===0&&stickers===1,"winner gets one");
+          press("Space");
+          check(!final.hidden&&puzzleRoot.querySelectorAll("button[data-tile-index]").length===15,"final 3x5");
+          const tile=i=>puzzleRoot.querySelector(`button[data-tile-index="${i}"]`);
+          press("Space",tile(6));
+          check(phase==="finished","tile keyboard cannot restart");
+          [0,1,2].forEach(i=>tile(i).click());
+          check(!tile(0).disabled,"wrong trio can be retried");
+          [0,1,2,6,7,8].forEach(i=>tile(i).click());
+          check(tile(7).disabled&&stickers===1,"wildcard solved without effect on stickers");
+          yes.click(); yes.click(); no.click();
+          check(stickers===2&&yes.disabled&&no.disabled,"correct answer adds exactly one");
+          redeem.click(); redeem.click();
+          check(claimed&&stickers===2,"handoff keeps correct total");
+          startButton.click();
+          players[0].score=1; endRound(); openFinal();
+          yes.click();
+          check(stickers===1,"wrong answer cannot remove victory sticker");
+          startButton.click();
+          endRound();
+          check(roundWinner===null&&finalButton.hidden&&final.hidden&&stickers===0,"draw does not award");
+          document.body.dataset.result = "passed";
+        } catch(error) {
+          document.body.dataset.result = "failed: "+error.message;
+        }
+
+      })();
+    </script>
+  </body>
+</html>

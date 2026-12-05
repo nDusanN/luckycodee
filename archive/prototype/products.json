@@ -1,0 +1,74 @@
+[
+  {
+    "name": "CLion",
+    "slug": "clion",
+    "fact": "IDE za razvoj u programskim jezicima C i C++.",
+    "url": "https://www.jetbrains.com/clion/"
+  },
+  {
+    "name": "DataGrip",
+    "slug": "datagrip",
+    "fact": "Razvojno okruženje za rad sa bazama podataka i SQL-om.",
+    "url": "https://www.jetbrains.com/datagrip/"
+  },
+  {
+    "name": "GoLand",
+    "slug": "goland",
+    "fact": "IDE za razvoj u programskom jeziku Go.",
+    "url": "https://www.jetbrains.com/go/"
+  },
+  {
+    "name": "IntelliJ IDEA",
+    "slug": "intellij-idea",
+    "fact": "IDE za razvoj u Javi i Kotlinu i drugim jezicima JVM ekosistema.",
+    "url": "https://www.jetbrains.com/idea/"
+  },
+  {
+    "name": "PhpStorm",
+    "slug": "phpstorm",
+    "fact": "IDE za razvoj u programskom jeziku PHP.",
+    "url": "https://www.jetbrains.com/phpstorm/"
+  },
+  {
+    "name": "PyCharm",
+    "slug": "pycharm",
+    "fact": "IDE za Python, razvoj veb aplikacija, analizu podataka i mašinsko učenje.",
+    "url": "https://www.jetbrains.com/pycharm/"
+  },
+  {
+    "name": "Rider",
+    "slug": "rider",
+    "fact": "Višeplatformski IDE za razvoj na .NET platformi.",
+    "url": "https://www.jetbrains.com/rider/"
+  },
+  {
+    "name": "RubyMine",
+    "slug": "rubymine",
+    "fact": "IDE za razvoj u Rubyju, uključujući aplikacije zasnovane na Railsu.",
+    "url": "https://www.jetbrains.com/ruby/"
+  },
+  {
+    "name": "RustRover",
+    "slug": "rustrover",
+    "fact": "IDE za razvoj u programskom jeziku Rust.",
+    "url": "https://www.jetbrains.com/rust/"
+  },
+  {
+    "name": "WebStorm",
+    "slug": "webstorm",
+    "fact": "IDE za razvoj u JavaScriptu i TypeScriptu.",
+    "url": "https://www.jetbrains.com/webstorm/"
+  },
+  {
+    "name": "JetBrains Air",
+    "slug": "air",
+    "fact": "Okruženje za agentni razvoj softvera i koordinaciju rada AI agenata.",
+    "url": "https://www.jetbrains.com/air/"
+  },
+  {
+    "name": "Junie",
+    "slug": "junie",
+    "fact": "AI agent za kodiranje, integrisan u JetBrains IDE-e.",
+    "url": "https://www.jetbrains.com/junie/"
+  }
+]

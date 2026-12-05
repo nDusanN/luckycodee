@@ -1,0 +1,148 @@
+/* Slot kabinet: jedini "glasan" element u igri. */
+.slot-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: clamp(20px, 3vw, 40px);
+  align-items: start;
+}
+
+.cabinet {
+  --cell: clamp(76px, min(11vw, 16vh), 140px);
+  position: relative;
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+  margin-top: 34px;
+  padding: 48px clamp(20px, 3vw, 36px) clamp(20px, 3vw, 32px);
+  border-radius: 28px;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(107, 87, 255, .28), transparent 60%),
+    var(--surface-1);
+  box-shadow: 0 40px 120px -40px rgba(255, 49, 140, .5);
+}
+.cabinet::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px;
+  background: var(--ai-gradient);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* Kodee sedi na vrhu aparata */
+.cabinet__topper {
+  position: absolute; top: -34px; left: 50%;
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: 8px 22px 8px 10px;
+  border-radius: 999px;
+  background: var(--ai-gradient);
+  box-shadow: 0 10px 30px -8px rgba(255, 49, 140, .7);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.cabinet__topper img { width: 52px; margin: -22px 0 -6px; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .5)); }
+.cabinet__marquee { font: 800 22px/1 var(--font-mono); letter-spacing: -.02em; }
+.screen--slot.is-spinning .cabinet__topper img { animation: jump .5s var(--ease-out) infinite; }
+
+.cabinet__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4); width: 100%; }
+.cabinet__spins { margin: 0; font: 600 15px/1 var(--font-mono); color: var(--text-2); }
+.cabinet__spins #spins-left { font-size: 36px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+.cabinet__body { display: flex; align-items: stretch; gap: var(--space-4); }
+
+.slot-window {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, var(--cell));
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--radius-l);
+  background: #000;
+  box-shadow: inset 0 0 0 1px var(--line), inset 0 20px 40px -20px #000;
+}
+.slot-reel {
+  position: relative;
+  height: calc(var(--cell) * 3);
+  overflow: hidden;
+  border-radius: var(--radius-m);
+  background: linear-gradient(180deg, #111113, #1b1b1f 50%, #111113);
+}
+.slot-reel::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .7), transparent 20%, transparent 80%, rgba(0, 0, 0, .7));
+}
+.slot-strip { will-change: transform; }
+.slot-cell { display: grid; place-items: center; height: var(--cell); padding: 7px; transition: transform .2s, opacity .2s; }
+/* svaki stiker ima svoju boju pozadine, da se lakše razlikuju */
+.slot-tile {
+  display: grid; place-items: center;
+  width: 100%; height: 100%;
+  border-radius: 18%;
+  background: radial-gradient(110% 110% at 30% 20%, color-mix(in srgb, var(--tile) 75%, #fff 8%), color-mix(in srgb, var(--tile) 30%, #000) 75%);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .16), inset 0 -10px 20px -10px rgba(0, 0, 0, .5);
+}
+.slot-tile img { width: 62%; height: 62%; object-fit: contain; user-select: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .45)); }
+.slot-cell--wild .slot-tile { background: radial-gradient(110% 110% at 30% 20%, #A58BFF, #3A1F9E 75%); box-shadow: inset 0 0 0 2px #D8CBFF, 0 0 18px rgba(127, 82, 255, .7); }
+.slot-cell--wild .slot-tile img { width: 76%; height: 76%; }
+.slot-reel.is-spinning .slot-strip { filter: blur(2.5px) brightness(1.1); }
+
+.slot-window.is-teasing .slot-reel:nth-child(n+3) { box-shadow: inset 0 0 0 2px var(--yellow), 0 0 30px rgba(253, 182, 13, .45); }
+.slot-window.has-win .slot-cell:not(.is-win) { opacity: .25; }
+.slot-cell.is-win { animation: win-cell .8s var(--ease-out) infinite alternate; }
+.slot-cell.is-win .slot-tile { box-shadow: inset 0 0 0 3px #fff, 0 0 26px color-mix(in srgb, var(--tile) 80%, transparent); }
+@keyframes win-cell { to { transform: scale(1.08); } }
+
+.slot-lines {
+  position: absolute; inset: 6px;
+  width: calc(100% - 12px); height: calc(100% - 12px);
+  pointer-events: none; overflow: visible;
+}
+.slot-lines polyline {
+  fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, .9));
+  transition: opacity .2s;
+}
+.slot-lines polyline.is-on { opacity: .9; }
+
+/* ručka: prati povlačenje na telefonu */
+.lever { --pull: 0; position: relative; width: 44px; }
+.lever__track { position: absolute; left: 50%; top: 18px; bottom: 18px; width: 10px; margin-left: -5px; border-radius: 6px; background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line); }
+.lever__arm { position: absolute; left: 0; right: 0; top: 0; height: 100%; transform: translateY(calc(var(--pull) * 70%)); transition: transform .08s linear; }
+.lever__arm b {
+  position: absolute; left: 0; top: 0;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #FF8FC1, var(--magenta) 45%, #8A1150);
+  box-shadow: 0 6px 18px rgba(255, 49, 140, .6);
+}
+.lever.is-pulled .lever__arm { animation: lever-pull .55s var(--ease-out); }
+@keyframes lever-pull { 35% { transform: translateY(70%); } }
+
+.slot-status {
+  display: flex; align-items: center; justify-content: center; gap: var(--space-3);
+  min-height: 56px; margin: 0;
+  padding: 0 var(--space-5);
+  border-radius: 999px;
+  font: 700 20px/1 var(--font-mono);
+  color: var(--text-2);
+}
+.slot-status.is-spin { color: var(--text-3); }
+.slot-status.is-win { color: #fff; background: var(--ai-gradient); box-shadow: 0 12px 40px -10px rgba(255, 49, 140, .7); animation: pop .35s var(--ease-out); }
+.slot-status.is-win b { font-size: 24px; }
+.slot-status.is-win .tile { --size: 38px; }
+
+/* stikeri u igri i osvojeno */
+.prizes { display: grid; gap: var(--space-3); margin-top: 34px; padding: var(--space-5); border-radius: var(--radius-l); background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--line); }
+.prizes__note { margin: 0 0 var(--space-3); font-size: 13px; color: var(--text-3); }
+.sticker-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2) var(--space-3); margin: 0; padding: 0; list-style: none; }
+.sticker-grid li { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; line-height: 1.2; }
+.sticker-grid .tile { --size: 32px; }
+.sticker-grid small { display: block; color: var(--violet-soft); font: 600 11px/1.2 var(--font-mono); }
+
+@media (max-width: 1100px) {
+  .slot-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .cabinet { --cell: calc((100vw - 32px - 40px - 36px - 60px) / 5); padding-inline: 16px; }
+  .lever { width: 32px; }
+  .lever__arm b { width: 32px; height: 32px; }
+}

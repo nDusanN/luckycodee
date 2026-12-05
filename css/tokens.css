@@ -1,0 +1,59 @@
+/* Lucky Kodee — dizajn tokeni (JetBrains / JetBrains AI tamni brend). Sve boje i mere žive ovde. */
+:root {
+  color-scheme: dark;
+
+  /* osnova */
+  --bg: #000000;
+  --surface-1: #19191C;          /* JetBrains tamno siva */
+  --surface-2: #232327;
+  --surface-3: #2E2E33;
+  --line: rgba(255, 255, 255, .12);
+  --line-strong: rgba(255, 255, 255, .24);
+  --text: #FFFFFF;
+  --text-2: rgba(255, 255, 255, .72);
+  --text-3: rgba(255, 255, 255, .5);
+
+  /* JetBrains AI spektar */
+  --violet: #6B57FF;
+  --violet-soft: #B89BFF;
+  --magenta: #FF318C;
+  --orange: #FC801D;
+  --yellow: #FDB60D;
+  --green: #21D789;
+  --blue: #2FA8FF;
+  --ai-gradient: linear-gradient(100deg, var(--violet) 0%, var(--magenta) 55%, var(--orange) 100%);
+  --ai-gradient-soft: linear-gradient(100deg, rgba(107, 87, 255, .22), rgba(255, 49, 140, .16) 55%, rgba(252, 128, 29, .14));
+
+  /* uloge */
+  --p1: var(--magenta);
+  --p2: var(--blue);
+  --win: var(--green);
+  --danger: #FF4F5E;
+  --focus: var(--violet-soft);
+
+  /* tipografija */
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-sans: Inter, -apple-system, "Segoe UI", system-ui, sans-serif;
+  --fs-display: clamp(48px, 7.4vw, 104px);
+  --fs-display-md: clamp(36px, 5vw, 68px);
+  --fs-h2: clamp(20px, 1.9vw, 26px);
+  --fs-h3: 15px;
+  --fs-lead: clamp(16px, 1.35vw, 19px);
+  --fs-body: 15px;
+  --fs-small: 13px;
+
+  /* prostor i oblik */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-s: 6px;
+  --radius-m: 12px;
+  --radius-l: 20px;
+  --topbar-h: 64px;
+
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+}

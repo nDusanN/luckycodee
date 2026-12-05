@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Lucky Kodee · kontroler</title>
+  <link rel="icon" href="assets/brand/kodee.svg">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@700;800&display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/pad.css">
+</head>
+<body data-v="connecting">
+  <header class="pbar">
+    <span class="pbar__brand"><img src="assets/brand/kodee.svg" alt="">Lucky Kodee</span>
+    <span class="pbar__me" id="me"></span>
+  </header>
+
+  <!-- povezivanje / poruke -->
+  <section class="pv pv--msg" data-v="connecting full released noscreen wait won">
+    <img class="pv__kodee" src="assets/brand/kodee.svg" alt="">
+    <h1 class="pv__title" id="msg-title">Povezivanje…</h1>
+    <p class="pv__text" id="msg-text">Telefon i laptop moraju biti na istoj Wi-Fi mreži.</p>
+    <button class="pbtn pbtn--primary" id="msg-btn" type="button" hidden>Probaj ponovo</button>
+  </section>
+
+  <!-- ulazak -->
+  <section class="pv" data-v="join">
+    <img class="pv__kodee" src="assets/brand/kodee.svg" alt="">
+    <h1 class="pv__title">Uđi u igru</h1>
+    <label class="field">
+      <span>Ime na ekranu</span>
+      <input id="name" type="text" maxlength="14" autocomplete="nickname" placeholder="npr. Ana" enterkeyhint="go">
+    </label>
+    <button class="pbtn pbtn--primary" id="join" type="button">Uđi</button>
+  </section>
+
+  <!-- lobi -->
+  <section class="pv" data-v="lobby">
+    <div class="badge" id="lobby-badge"><span class="badge__shape"></span><span id="lobby-seat">Igrač 1</span></div>
+    <p class="pv__text" id="lobby-other">Čeka se drugi igrač…</p>
+    <button class="pbtn pbtn--ready" id="ready" type="button" aria-pressed="false">Spreman sam</button>
+    <p class="pv__hint">Duel počinje kad oba igrača budu spremna. Džojstik se pojavljuje ovde.</p>
+    <button class="plink" id="leave" type="button">Izađi iz igre</button>
+  </section>
+
+  <!-- džojstik -->
+  <section class="pv pv--stick" data-v="stick">
+    <div class="stick-hud">
+      <span class="stick-hud__score"><b id="my-score">0</b> poena</span>
+      <span class="stick-hud__power" id="my-power" hidden><span class="tile" id="my-power-tile"><img id="my-power-icon" alt=""></span><span><b id="my-power-name"></b><small id="my-power-rule"></small></span></span>
+    </div>
+    <div class="stick-zone" id="stick-zone">
+      <div class="stick-base" id="stick-base"><div class="stick-knob" id="stick-knob"></div></div>
+      <p class="stick-zone__hint">Prst bilo gde, pa vuci</p>
+    </div>
+  </section>
+
+  <!-- nerešeno -->
+  <section class="pv" data-v="rematch">
+    <h1 class="pv__title">Nerešeno <span id="rematch-score"></span></h1>
+    <p class="pv__text">Revanš počinje kad oba igrača pritisnu dugme.</p>
+    <button class="pbtn pbtn--ready" id="rematch" type="button" aria-pressed="false">Revanš</button>
+  </section>
+
+  <!-- ručka -->
+  <section class="pv pv--lever" data-v="lever">
+    <p class="lever-info"><b id="lever-left">5</b> <span id="lever-word">spinova</span></p>
+    <div class="ptrack" id="ptrack">
+      <div class="ptrack__groove"></div>
+      <div class="ptrack__knob" id="pknob"><img src="assets/brand/kodee.svg" alt=""></div>
+      <p class="ptrack__label" id="ptrack-label">Povuci dole</p>
+    </div>
+    <ul class="pwon" id="lever-won"></ul>
+  </section>
+
+  <!-- duplo ili ništa -->
+  <section class="pv" data-v="choice">
+    <h1 class="pv__title">Duplo ili ništa?</h1>
+    <ul class="pwon pwon--big" id="choice-won"></ul>
+    <p class="pv__text">Tačan odgovor duplira stikere. Pogrešan ih briše.</p>
+    <div class="pbtns">
+      <button class="pbtn" id="keep" type="button">Uzmi stikere</button>
+      <button class="pbtn pbtn--primary" id="risk" type="button">Duplo</button>
+    </div>
+  </section>
+
+  <!-- odgovor -->
+  <section class="pv" data-v="answer">
+    <p class="pv__text">Pitanje je na velikom ekranu</p>
+    <div class="pbtns pbtns--answer">
+      <button class="pbtn pbtn--yes" id="yes" type="button">Da</button>
+      <button class="pbtn pbtn--no" id="no" type="button">Ne</button>
+    </div>
+    <p class="pv__hint" id="answer-sent" hidden>Odgovor je poslat. Gledaj ekran.</p>
+  </section>
+
+  <!-- kraj -->
+  <section class="pv" data-v="done">
+    <img class="pv__kodee" src="assets/brand/kodee.svg" alt="">
+    <h1 class="pv__title" id="done-title"></h1>
+    <ul class="pwon pwon--big" id="done-won"></ul>
+    <p class="pv__text" id="done-text"></p>
+    <button class="pbtn pbtn--primary" id="again" type="button">Nova igra</button>
+  </section>
+
+  <script src="js/net.js"></script>
+  <script src="js/pad.js"></script>
+</body>
+</html>
