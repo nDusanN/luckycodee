@@ -2,7 +2,9 @@
  * Lucky Kodee: veliki ekran.
  * Tok: lobi → duel → rezultat → slot → duplo ili ništa → kraj → lobi.
  * Igrači koriste telefone (pad.html preko server.mjs). Tastatura je rezerva:
- * WASD / strelice, Space (start, ručka), U / R (uzmi / duplo), D / N (da / ne).
+ * WASD / strelice, Space (start, ručka), B (protiv kompjutera), U / R (uzmi / duplo), D / N (da / ne).
+ * Posle kraja mesta se odmah oslobađaju; telefon pokazuje samo rezultat (bez dugmeta za novu
+ * igru). Revanš odmah je moguć samo posle nerešenog; inače se ponovo skenira QR. Rang lista i podeljeni stikeri se čuvaju na serveru.
  */
 (function () {
   "use strict";
@@ -12,6 +14,7 @@
   const pickLine = (key) => { const l = LK.kodeeSays[key] || [""]; return l[Math.floor(Math.random() * l.length)]; };
   const announce = (text) => { const a = $("#announcer"); a.textContent = ""; requestAnimationFrame(() => { a.textContent = text; }); };
   const COLORS = ["#FF318C", "#2FA8FF"];
+  const L = LK.ledger;
 
   const state = {
     screen: "lobby",
@@ -29,7 +32,7 @@
   };
 
   /* ================= MESTA ZA IGRAČE ================= */
-  const seats = [0, 1].map((i) => ({ i, padId: null, token: null, name: `Igrač ${i + 1}`, ready: false, input: { x: 0, y: 0 } }));
+  const seats = [0, 1].map((i) => ({ i, padId: null, token: null, bot: false, name: `Igrač ${i + 1}`, ready: false, input: { x: 0, y: 0 } }));
   const keys = new Set();
   const seatOfPad = (id) => seats.find((s) => s.padId === id);
   const winnerSeat = () => (state.result && state.result.winner !== null ? seats[state.result.winner] : null);
@@ -42,7 +45,46 @@
     return { x, y };
   }
 
+  /* Kompjuter: ima cilj za ovu igru (nasumično 12–19, config botScore) i do njega stiže
+     ravnomerno: kad zaostaje za planom vozi punom brzinom, kad je ispred plana usporava,
+     a kad stigne do cilja samo luta i ne kupi stikere (duel.js). */
+  const brain = { target: null, spot: null, next: 0, wobble: 0, skill: 0.7 };
+  const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  function botInput(i) {
+    const p = duel.players[i];
+    const w = duel.world;
+    const cap = p.cap == null ? Infinity : p.cap;
+    const room = cap - p.score;
+    if (w.time >= brain.next || (brain.target && !w.tokens.includes(brain.target))) {
+      brain.next = w.time + 0.18 + Math.random() * 0.2;
+      // plan: cilj dostignut na ~85% runde
+      const planned = cap * Math.min(1, w.time / (LK.config.duel.roundSeconds * 0.85));
+      const behind = planned - p.score;
+      brain.skill = behind > 2 ? 1 : behind > 0.5 ? 0.88 : behind > -1 ? 0.62 : 0.42;
+      let best = null;
+      let bestCost = Infinity;
+      if (room >= 1) {
+        w.tokens.forEach((t) => {
+          if (t.kodee && room < 3) return;
+          const cost = Math.hypot(t.x - p.x, t.y - p.y) / (t.kodee ? 2.5 : 1);
+          if (cost < bestCost) { best = t; bestCost = cost; }
+        });
+      }
+      brain.target = best;
+      if (!best && (!brain.spot || Math.hypot(brain.spot.x - p.x, brain.spot.y - p.y) < 30)) {
+        brain.spot = { x: 40 + Math.random() * (duel.width - 80), y: 40 + Math.random() * (duel.height - 80) };
+      }
+      brain.wobble = (Math.random() - 0.5) * 0.3;
+    }
+    const goal = brain.target || brain.spot;
+    if (!goal) return { x: 0, y: 0 };
+    const skill = brain.target ? brain.skill : 0.45;
+    const a = Math.atan2(goal.y - p.y, goal.x - p.x) + brain.wobble;
+    return { x: Math.cos(a) * skill, y: Math.sin(a) * skill };
+  }
+
   function inputFor(i) {
+    if (seats[i].bot) return botInput(i);
     const kb = keyboardInput(i);
     if (kb.x || kb.y) return kb;
     return seats[i].padId ? seats[i].input : kb;
@@ -54,7 +96,7 @@
     el.dataset.state = status;
     el.textContent = status === "online" ? "Telefoni povezani" : status === "connecting" ? "Povezivanje…" : "Bez telefona";
     document.body.classList.toggle("is-online", status === "online");
-    if (status === "online") loadQr();
+    if (status === "online") { loadQr(); flushPending(); sendLive(); }
   });
 
   function toPad(seat, msg) { if (seat && seat.padId) net.send({ ...msg, to: seat.padId }); }
@@ -62,6 +104,21 @@
   function onNet(msg) {
     const seat = msg.from ? seatOfPad(msg.from) : null;
     switch (msg.t) {
+      case "store":
+        store.date = msg.date;
+        store.day = L.normalizeDay(msg.day);
+        applySettings(msg.settings);
+        renderBoard();
+        return;
+      case "settings":
+        applySettings(msg.settings);
+        return;
+      case "admin":
+        if (msg.do === "stop") stopAll();
+        return;
+      case "solo":
+        if (seat) startSolo(seat);
+        return;
       case "join": return join(msg);
       case "pad-close":
         if (seat) {
@@ -103,9 +160,6 @@
       case "answer":
         if (seat && seat === winnerSeat()) answer(msg.v === true);
         return;
-      case "again":
-        if (seat && state.screen === "final") toLobby();
-        return;
       default:
     }
   }
@@ -114,7 +168,9 @@
     const name = String(msg.name || "").trim().slice(0, 14);
     // povratak istog telefona (npr. posle gašenja ekrana telefona)
     let seat = seats.find((s) => msg.token && s.token === msg.token);
-    if (!seat && state.screen === "lobby") seat = seats.find((s) => !s.padId && !s.token) || seats.find((s) => !s.padId);
+    // novi igrači tokom kraja prethodne igre: odmah u lobi
+    if (!seat && state.screen === "final") toLobby();
+    if (!seat && state.screen === "lobby") seat = seats.find((s) => !s.padId && !s.token && !s.bot) || seats.find((s) => !s.padId && !s.bot);
     if (!seat) { net.send({ t: "full", to: msg.from }); return; }
     if (seat.padId && seat.padId !== msg.from) net.send({ t: "released", to: seat.padId });
     seat.padId = msg.from;
@@ -129,8 +185,20 @@
 
   function releaseSeat(seat) {
     if (seat.padId) net.send({ t: "released", to: seat.padId });
-    Object.assign(seat, { padId: null, token: null, ready: false, name: `Igrač ${seat.i + 1}`, input: { x: 0, y: 0 } });
+    Object.assign(seat, { padId: null, token: null, bot: false, ready: false, name: `Igrač ${seat.i + 1}`, input: { x: 0, y: 0 } });
     renderSeats();
+  }
+
+  /* Igra protiv kompjutera: drugo (prazno) mesto zauzima kompjuter i duel odmah kreće. */
+  function startSolo(human) {
+    if (state.screen !== "lobby") return;
+    const other = seats[1 - human.i];
+    if (other.padId) return;
+    Object.assign(other, { bot: true, token: null, name: LK.config.botName, ready: true, input: { x: 0, y: 0 } });
+    human.ready = true;
+    renderSeats();
+    sync();
+    maybeStart();
   }
 
   /* Šta koji telefon treba da prikaže. */
@@ -140,11 +208,12 @@
     const w = winnerSeat();
     switch (state.screen) {
       case "lobby":
-        return { ...base, v: "lobby", ready: seat.ready, other: { name: other.name, joined: !!other.padId, ready: other.ready } };
+        return { ...base, v: "lobby", ready: seat.ready, other: { name: other.name, joined: !!other.padId || other.bot, ready: other.ready } };
       case "duel":
         return { ...base, v: "stick" };
       case "result":
         if (!state.result || state.result.winner === null) return { ...base, v: "rematch", ready: seat.ready, scores: state.result ? state.result.scores : [0, 0] };
+        if (w.bot) return { ...base, v: "wait", title: `${w.name} pobeđuje`, text: "Kompjuter ne nosi stikere." };
         return seat === w
           ? { ...base, v: "won", spins: state.spinsTotal, scores: state.result.scores }
           : { ...base, v: "wait", title: "Dobra borba!", text: `${w.name} sada vrti slot.` };
@@ -157,26 +226,49 @@
         if (!$("#quiz").hidden) return { ...base, v: "answer", answered: state.answered };
         return { ...base, v: "choice", won: prizeArray(), decided: state.offerDecided };
       case "final":
-        return { ...base, v: "done", outcome: seat === w ? state.outcome : "spectator", won: seat === w && !["lost", "none"].includes(state.outcome) ? prizeArray() : [] };
+        return { ...base, ...(state.doneViews[seat.i] || { v: "done", outcome: "spectator", won: [] }) };
       default:
         return { ...base, v: "wait", title: "Lucky Kodee", text: "" };
     }
   }
 
-  function sync() { seats.forEach((s) => toPad(s, viewFor(s))); }
+  function sync() { seats.forEach((s) => toPad(s, viewFor(s))); sendLive(); }
+
+  /* Admin vidi šta se trenutno dešava na ekranu. */
+  let liveTimer = null;
+  function sendLive() {
+    if (liveTimer) return;
+    liveTimer = setTimeout(() => {
+      liveTimer = null;
+      net.send({ t: "store:live", live: { screen: state.screen, players: seats.map((s) => ({ name: s.name, joined: !!s.padId, bot: s.bot, ready: s.ready })), scores: state.result ? state.result.scores : null } });
+    }, 100);
+  }
+
+  /* Admin: prekini igru, oslobodi mesta, nazad u lobi. */
+  function stopAll() {
+    clearTimers();
+    duel.stop();
+    seats.forEach(releaseSeat);
+    toLobby();
+  }
 
   /* ================= LOBI ================= */
-  $("#legend").innerHTML = LK.products.map((p) => `
-    <li style="--tile:${p.tile}"><img src="${p.src}" alt=""><span><b>${p.name}</b> ${p.power}</span></li>`).join("");
+  $("#legend").innerHTML = LK.products.map((p, i) => `
+    <li class="legend__card" style="--tile:${p.tile}; --i:${i}" data-move="${p.move}">
+      <span class="legend__icon"><img src="${p.src}" alt=""></span>
+      <span class="legend__demo" aria-hidden="true"><i class="legend__dot"></i><i class="legend__fx"></i><i class="legend__goal"></i></span>
+      <span class="legend__text"><b>${p.name}</b><strong>${p.power}</strong><small>${p.rule}</small></span>
+    </li>`).join("");
 
   function renderSeats() {
     seats.forEach((s) => {
       const el = $(`.seat[data-seat="${s.i}"]`);
-      el.classList.toggle("is-joined", !!s.padId);
+      el.classList.toggle("is-joined", !!s.padId || s.bot);
       el.classList.toggle("is-ready", s.ready);
       $(".seat__name", el).textContent = s.name;
-      $(".seat__state", el).textContent = !s.padId ? "Čeka igrača" : s.ready ? "Spreman" : "Nije spreman";
+      $(".seat__state", el).textContent = s.bot ? "Kompjuter" : !s.padId ? "Čeka igrača" : s.ready ? "Spreman" : "Nije spreman";
     });
+    $("#solo").disabled = seats.every((s) => s.padId) || state.screen !== "lobby";
     $$(".hud__player").forEach((el, i) => { $("[data-name]", el).textContent = seats[i].name; });
   }
 
@@ -194,29 +286,64 @@
   }
 
   function maybeStart() {
-    if (state.screen === "lobby" && seats.every((s) => s.padId && s.ready)) {
+    if (state.screen === "lobby" && seats.every((s) => (s.padId || s.bot) && s.ready)) {
       say("ready");
       later(() => startDuel(), 700);
     }
-    if (state.screen === "result" && state.result && state.result.winner === null && seats.every((s) => !s.padId || s.ready) && seats.some((s) => s.ready)) {
+    if (state.screen === "result" && state.result && state.result.winner === null && seats.every((s) => !s.padId || s.ready) && seats.some((s) => s.ready && !s.bot)) {
       later(() => startDuel(), 500);
     }
   }
 
-  /* ================= REKORD DANA ================= */
-  const boardKey = () => `lk-board-${new Date().toISOString().slice(0, 10)}`;
-  function readBoard() { try { return JSON.parse(localStorage.getItem(boardKey())) || []; } catch { return []; } }
-  function addToBoard(entries) {
-    const before = readBoard();
-    const best = before.length ? before[0].score : -1;
-    const list = [...before, ...entries].sort((a, b) => b.score - a.score).slice(0, LK.config.leaderboardSize);
-    try { localStorage.setItem(boardKey(), JSON.stringify(list)); } catch { /* bez trajnog skladišta */ }
-    renderBoard();
-    return entries.some((e) => e.score > best && e.score > 0);
+  /* ================= EVIDENCIJA: REKORD DANA, STIKERI, PODEŠAVANJA =================
+   * Preko servera: server je izvor istine (data/lucky-kodee.json) i šalje "store".
+   * Bez servera (index.html kao fajl): isto, ali u localStorage ovog pretraživača. */
+  const LOCAL_KEY = "lk-ledger";
+  const store = { date: L.today(), day: L.emptyDay(), settings: L.normalizeSettings() };
+  const offline = !/^https?:$/.test(location.protocol);
+  function loadLocal() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(LOCAL_KEY)) || {};
+      store.settings = L.normalizeSettings(raw.settings);
+      store.day = L.normalizeDay((raw.days || {})[store.date]);
+      store.days = raw.days || {};
+    } catch { /* prazno */ }
   }
+  function saveLocal() {
+    try {
+      const days = { ...(store.days || {}), [store.date]: store.day };
+      localStorage.setItem(LOCAL_KEY, JSON.stringify({ settings: store.settings, days }));
+    } catch { /* bez trajnog skladišta */ }
+  }
+  /* Igre koje nisu stigle do servera (veza pukla) čekaju ovde i šalju se čim se veza vrati. */
+  const PENDING_KEY = "lk-pending";
+  const readPending = () => { try { return JSON.parse(localStorage.getItem(PENDING_KEY)) || []; } catch { return []; } };
+  function flushPending() {
+    const list = readPending();
+    if (!list.length || !net.online) return;
+    list.forEach((game) => net.send({ t: "store:game", game }));
+    try { localStorage.removeItem(PENDING_KEY); } catch { /* */ }
+  }
+  function recordGame(game) {
+    if (L.today() !== store.date) { store.date = L.today(); store.day = L.emptyDay(); }
+    const ranks = L.applyGame(store.day, game);
+    if (offline) saveLocal();
+    else if (net.online) net.send({ t: "store:game", game });
+    else { try { localStorage.setItem(PENDING_KEY, JSON.stringify([...readPending(), game])); } catch { /* */ } }
+    renderBoard();
+    return ranks;
+  }
+  function applySettings(s) {
+    store.settings = L.normalizeSettings(s);
+    LK.settings = store.settings;
+    if (offline) saveLocal();
+    renderStickerGrid();
+  }
+  const bestToday = () => store.day.board.reduce((m, e) => Math.max(m, e.score), -1);
+
   const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   function renderBoard() {
-    const list = readBoard();
+    const list = L.top(store.day, LK.config.leaderboardSize);
     $("#board").innerHTML = list.length
       ? list.map((e) => `<li><span>${escapeHtml(e.name)}</span><b>${e.score}</b></li>`).join("")
       : `<li class="board__empty">Još niko danas. Budi prvi.</li>`;
@@ -254,12 +381,12 @@
   }
 
   function toLobby() {
-    const wasFinal = state.screen === "final";
     clearTimers();
     duel.stop();
-    // posle završene igre mesta se oslobađaju za sledeće igrače
-    if (wasFinal) seats.forEach(releaseSeat);
+    // kompjuter ne ostaje u lobiju
+    seats.forEach((s) => { if (s.bot) releaseSeat(s); });
     seats.forEach((s) => { s.ready = false; });
+    state.doneViews = [];
     state.result = null;
     state.prizes = {};
     show("lobby");
@@ -310,13 +437,16 @@
   function startDuel() {
     if (state.screen === "duel") return;
     clearTimers();
-    seats.forEach((s) => { s.ready = false; s.input = { x: 0, y: 0 }; });
+    seats.forEach((s) => { s.ready = !!s.bot; s.input = { x: 0, y: 0 }; });
+    Object.assign(brain, { target: null, spot: null, next: 0 });
     state.result = null;
     state.prizes = {};
     $$(".toast").forEach((t) => { t.hidden = true; });
     renderSeats();
     show("duel");
     duel.start();
+    const [lo, hi] = LK.config.botScore;
+    duel.players.forEach((p, i) => { p.cap = seats[i].bot ? randInt(lo, hi) : null; });
     announce("Duel počinje za 3 sekunde.");
   }
 
@@ -334,23 +464,38 @@
     state.result = r;
     const [a, b] = r.scores;
     $("#result-score").textContent = `${a} : ${b}`;
-    const record = addToBoard([{ name: seats[0].name, score: a }, { name: seats[1].name, score: b }]);
+    const best = bestToday();
+    const record = seats.some((s, i) => !s.bot && r.scores[i] > best && r.scores[i] > 0) && r.winner !== null;
     $("#result-record").hidden = !record;
     if (r.winner === null) {
       $("#result-title").textContent = "Nerešeno";
       $("#result-spins").textContent = "0 spinova";
-      $("#result-copy").textContent = "Slot vrti samo pobednik. Pritisnite „Revanš“ na telefonima.";
+      $("#result-copy").textContent = seats.some((s) => s.padId)
+        ? "Slot vrti samo pobednik. Pritisnite „Revanš“ na telefonima."
+        : "Slot vrti samo pobednik. Revanš: Space.";
       document.body.dataset.winner = "";
       show("result", "#result-title");
       say("draw");
+    } else if (seats[r.winner].bot) {
+      // kompjuter ne vrti slot i ne nosi stikere
+      state.spinsTotal = state.spinsLeft = 0;
+      $("#result-title").textContent = `${seats[r.winner].name} pobeđuje`;
+      $("#result-spins").textContent = "Bez slota";
+      $("#result-copy").textContent = "Kompjuter ne nosi stikere. Probaj ponovo sledeći put.";
+      document.body.dataset.winner = String(r.winner + 1);
+      show("result", "#result-title");
+      say("lost");
+      LK.sound("lose");
+      later(() => showFinal("botwon"), 3600);
     } else {
-      let spins = r.diff;
-      if (LK.config.slot.maxSpins) spins = Math.min(spins, LK.config.slot.maxSpins);
+      const spins = Math.min(r.diff, LK.config.slot.maxSpins || r.diff);
       state.spinsTotal = state.spinsLeft = spins;
       const w = seats[r.winner];
       $("#result-title").textContent = `${w.name} pobeđuje`;
       $("#result-spins").textContent = `${spins} ${spinsWord(spins)}`;
-      $("#result-copy").textContent = `Razlika u poenima je ${r.diff}, pa slot vrtiš ${spins} ${spins === 1 ? "put" : "puta"}.`;
+      $("#result-copy").textContent = spins < r.diff
+        ? `Razlika u poenima je ${r.diff}, a slot se vrti najviše ${spins} puta.`
+        : `Razlika u poenima je ${r.diff}, pa slot vrtiš ${spins} ${spins === 1 ? "put" : "puta"}.`;
       document.body.dataset.winner = String(r.winner + 1);
       show("result", "#result-title");
       say("win");
@@ -362,8 +507,11 @@
   }
 
   /* ================= SLOT ================= */
-  $("#sticker-grid").innerHTML = LK.slotSymbols.map((s) => `
-    <li class="${s.rare ? "is-rare" : ""}"><span class="tile" style="--tile:${s.tile}"><img src="${s.src}" alt=""></span><span>${s.name}${s.rare ? "<small>retko</small>" : ""}</span></li>`).join("");
+  function renderStickerGrid() {
+    const off = new Set(store.settings.disabled);
+    $("#sticker-grid").innerHTML = LK.slotSymbols.map((s) => `
+    <li class="${s.rare ? "is-rare" : ""}${off.has(s.id) ? " is-out" : ""}"><span class="tile" style="--tile:${s.tile}"><img src="${s.src}" alt=""></span><span>${s.name}${off.has(s.id) ? "<small>nema na stanju</small>" : s.rare ? "<small>retko</small>" : ""}</span></li>`).join("");
+  }
 
   const slot = new LK.SlotMachine({ windowEl: $("#slot-window"), linesEl: $("#slot-lines") });
   const lever = $("#lever");
@@ -399,6 +547,8 @@
   function openSlot() {
     if (state.screen !== "result" || !winnerSeat()) return;
     const w = winnerSeat();
+    if (w.bot) return;
+    document.body.classList.toggle("is-local", !w.padId);
     state.session = LK.slotEngine.session(state.spinsTotal);
     $("#slot-title").textContent = `${w.name} vrti`;
     slot.clearHighlights();
@@ -452,6 +602,8 @@
     if (!hasPrizes()) { showFinal("none"); return; }
     state.offerDecided = false;
     state.answered = false;
+    document.body.classList.toggle("is-local", !winnerSeat().padId);
+    $$("#offer-btns button, #quiz .answer").forEach((b) => { b.disabled = false; });
     $("#bonus-offer").hidden = false;
     $("#quiz").hidden = true;
     renderPrizes($("#bonus-prizes"), "");
@@ -467,6 +619,7 @@
   function decide(choice) {
     if (state.screen !== "bonus" || state.offerDecided) return;
     state.offerDecided = true;
+    $$("#offer-btns button").forEach((b) => { b.disabled = true; });
     if (choice === "keep") { showFinal("kept"); return; }
     state.question = nextQuestion();
     state.answered = false;
@@ -486,6 +639,7 @@
   function answer(value) {
     if (state.screen !== "bonus" || $("#quiz").hidden || state.answered) return;
     state.answered = true;
+    $$("#quiz .answer").forEach((b) => { b.disabled = true; });
     const right = value === state.question.a;
     const quiz = $("#quiz");
     $$(".answer", quiz).forEach((b) => {
@@ -503,27 +657,79 @@
     later(() => showFinal(right ? "doubled" : "lost"), 3200);
   }
 
-  /* ================= KRAJ ================= */
+  /* ================= KRAJ =================
+   * Igra se upisuje (rang lista, podeljeni stikeri), telefoni dobijaju samo rezultat,
+   * a mesta se odmah oslobađaju za sledeće igrače. */
+  const placeText = (r) => (r ? `${r.rank}. mesto danas od ${r.of}` : "");
+
+  function prizesById() {
+    const out = {};
+    Object.entries(state.prizes).forEach(([name, q]) => {
+      if (!q) return;
+      const s = LK.slotSymbols.find((x) => x.prize === name) || LK.kodee;
+      out[s.id] = (out[s.id] || 0) + q;
+    });
+    return out;
+  }
+
   function showFinal(outcome) {
     state.outcome = outcome;
     const w = winnerSeat();
     const name = w ? w.name : "";
+    const local = !seats.some((s) => s.padId);
     const copy = {
-      none: ["Ovaj put bez stikera", "Slot nije spojio. Revanš je uvek otvoren."],
-      kept: [`${name}, stikeri su tvoji`, "Pokaži ovaj ekran osoblju štanda i uzmi stikere sa stola."],
-      doubled: ["Duplo!", "Tačan odgovor. Pokaži ovaj ekran osoblju štanda i uzmi duple stikere."],
-      lost: ["Stikeri su izgubljeni", "Pogrešan odgovor briše stikere. Probaj ponovo u novoj igri."],
+      none: ["Ovaj put bez stikera", "Slot nije spojio. Hvala na igri!"],
+      kept: [`${name}, stikeri su tvoji`, local ? "Pokaži ovaj ekran osoblju štanda i uzmi stikere sa stola." : "Pokaži telefon osoblju štanda i uzmi stikere sa stola."],
+      doubled: ["Duplo!", local ? "Tačan odgovor. Pokaži ovaj ekran osoblju štanda i uzmi duple stikere." : "Tačan odgovor. Pokaži telefon osoblju štanda i uzmi duple stikere."],
+      lost: ["Stikeri su izgubljeni", "Pogrešan odgovor briše stikere. Hvala na igri!"],
+      botwon: [`${name} pobeđuje`, "Kompjuter ne nosi stikere. Hvala na igri!"],
     }[outcome];
+    const gotPrizes = outcome === "kept" || outcome === "doubled";
+    const won = gotPrizes ? prizeArray() : [];
+
+    // upis igre i mesta na rang listi
+    const scores = state.result ? state.result.scores : [0, 0];
+    const views = seats.map((s, i) => {
+      if (s.bot) return null;
+      const mine = s === w;
+      return {
+        v: "done",
+        seat: s.i,
+        color: COLORS[s.i],
+        name: s.name,
+        outcome: mine ? outcome : w && w.bot ? "botwon" : "spectator",
+        won: mine ? won : [],
+        score: scores[i],
+        scores,
+      };
+    });
+    const ranks = recordGame({
+      ts: Date.now(),
+      outcome,
+      prizes: gotPrizes ? prizesById() : {},
+      players: seats.map((s, i) => ({ name: s.name, score: scores[i], bot: s.bot })),
+    });
+    views.forEach((v, i) => { if (v) { v.rank = ranks[i] ? ranks[i].rank : null; v.of = ranks[i] ? ranks[i].of : null; } });
+    state.doneViews = views;
+
     $("#final-title").textContent = copy[0];
     $("#final-copy").textContent = copy[1];
+    $("#final-ranks").innerHTML = seats.map((s, i) => (ranks[i]
+      ? `<li style="--who:${COLORS[i]}"><span>${escapeHtml(s.name)}</span><b>${scores[i]}</b><small>${placeText(ranks[i])}</small></li>` : "")).join("");
     document.body.dataset.outcome = outcome;
-    if (outcome === "lost" || outcome === "none") $("#final-prizes").innerHTML = "";
+    if (!gotPrizes) $("#final-prizes").innerHTML = "";
     else renderPrizes($("#final-prizes"), "");
     show("final", "#final-title");
-    say(outcome);
+    say(outcome === "botwon" ? "lost" : outcome);
     if (outcome === "doubled") LK.sound("jackpot");
     announce(`${copy[0]}. ${copy[1]}`);
-    let left = 45;
+
+    // telefoni zadržavaju rezultat; mesta su slobodna za sledeće igrače
+    seats.forEach((s) => Object.assign(s, { padId: null, token: null, bot: false, ready: false, name: `Igrač ${s.i + 1}`, input: { x: 0, y: 0 } }));
+    renderSeats();
+    sendLive();
+
+    let left = local ? LK.config.finalSecondsLocal : LK.config.finalSeconds;
     $("#final-timer").textContent = String(left);
     clearInterval(state.finalTick);
     state.finalTick = setInterval(() => {
@@ -547,6 +753,7 @@
       else if (state.screen === "final") toLobby();
       return;
     }
+    if (e.code === "KeyB" && state.screen === "lobby") { soloFromScreen(); return; }
     if (state.screen === "bonus") {
       if (e.code === "KeyU") decide("keep");
       if (e.code === "KeyR") decide("risk");
@@ -557,15 +764,38 @@
   window.addEventListener("keyup", (e) => keys.delete(e.code));
   window.addEventListener("blur", () => keys.clear());
 
+  /* ================= DUGMAD NA EKRANU (igra samo na laptopu) ================= */
+  function soloFromScreen() {
+    if (state.screen !== "lobby") return;
+    // telefon koji je već tu igra protiv kompjutera; inače igrač 1 na tastaturi (WASD)
+    const human = seats.find((s) => s.padId) || seats[0];
+    startSolo(human);
+    if (!human.padId && state.screen === "lobby") startDuel();
+  }
+  $("#solo").addEventListener("click", soloFromScreen);
+  $$("#offer-btns [data-choice]").forEach((b) => b.addEventListener("click", () => decide(b.dataset.choice)));
+  $$("#quiz .answer").forEach((b) => b.addEventListener("click", () => answer(b.dataset.answer === "true")));
+  $("#lever").addEventListener("click", () => { const w = winnerSeat(); if (w && !w.padId) pull(); });
+
   /* ================= ZVUK ================= */
-  $("#mute").addEventListener("click", (e) => {
-    const btn = e.currentTarget;
-    const muted = btn.getAttribute("aria-pressed") !== "true";
-    btn.setAttribute("aria-pressed", String(muted));
-    btn.setAttribute("aria-label", muted ? "Uključi zvuk" : "Isključi zvuk");
-    LK.setMuted(muted);
+  // dugme: isključi / uključi; dok pretraživač ne pusti zvuk, piše "Klikni za zvuk" (klik ga otključa)
+  // stanje se pamti u trenutku pritiska: otključavanje (audio.js) je asinhrono i završi pre "click"
+  let soundAtPress = LK.audioState();
+  ["pointerdown", "keydown"].forEach((ev) => $("#mute").addEventListener(ev, () => { soundAtPress = LK.audioState(); }));
+  $("#mute").addEventListener("click", () => {
+    if (soundAtPress === "locked") return; // ovaj klik je samo otključao zvuk
+    LK.setMuted(LK.audioState() !== "muted");
+  });
+  LK.onAudio((st) => {
+    const btn = $("#mute");
+    btn.dataset.sound = st;
+    btn.setAttribute("aria-pressed", String(st === "muted"));
+    btn.setAttribute("aria-label", st === "muted" ? "Uključi zvuk" : st === "locked" ? "Klikni za zvuk" : "Isključi zvuk");
   });
 
+  state.doneViews = [];
+  if (offline) loadLocal();
+  applySettings(store.settings);
   renderSeats();
   renderBoard();
   show("lobby");
@@ -573,7 +803,7 @@
   // Kodee povremeno kaže nešto novo u lobiju
   setInterval(() => { if (state.screen === "lobby") say("lobby"); }, 7000);
 
-  LK.app = { state, seats, duel, slot, net, show, startDuel, showResult, openSlot, pull, afterSpin, openBonus, decide, answer, showFinal, toLobby, join, onNet, setLever };
+  LK.app = { state, seats, duel, slot, net, store, show, startDuel, startSolo, soloFromScreen, showResult, openSlot, pull, afterSpin, openBonus, decide, answer, showFinal, toLobby, stopAll, join, onNet, setLever, botInput };
 
   /* test/demo režim: ?selftest ili ?demo=<ekran> */
   if (/[?&](selftest|demo)/.test(location.search)) {

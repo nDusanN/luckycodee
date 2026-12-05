@@ -159,6 +159,8 @@
         const cands = this.players
           .map((p) => ({ p, d: Math.hypot(tok.x - p.x, tok.y - p.y) }))
           .filter((c) => c.d <= c.p.r + PICK_R)
+          // kompjuter ne prelazi svoj cilj za ovu igru
+          .filter((c) => c.p.cap == null || c.p.score + (tok.kodee ? 3 : 1) <= c.p.cap)
           .sort((a, b) => a.d - b.d || Math.random() - 0.5);
         if (!cands.length) return true;
         const { p } = cands[0];

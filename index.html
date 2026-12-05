@@ -28,8 +28,9 @@
     </ol>
     <div class="topbar__end">
       <span class="net" id="net" data-state="offline">Bez telefona</span>
-      <button class="icon-btn" id="mute" type="button" aria-pressed="false" aria-label="Isključi zvuk">
+      <button class="icon-btn sound-btn" id="mute" type="button" aria-pressed="false" aria-label="Isključi zvuk">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+        <span class="sound-btn__label" id="sound-label">Klikni za zvuk</span>
       </button>
     </div>
   </header>
@@ -63,7 +64,10 @@
             <div class="seat seat--p1" data-seat="0"><span class="seat__dot"></span><span class="seat__name">Igrač 1</span><span class="seat__state">Čeka igrača</span></div>
             <div class="seat seat--p2" data-seat="1"><span class="seat__dot"></span><span class="seat__name">Igrač 2</span><span class="seat__state">Čeka igrača</span></div>
           </div>
-          <p class="fineprint">Kad oba igrača pritisnu „Spreman“, duel počinje. Bez telefona: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> i strelice, start <kbd>Space</kbd>.</p>
+          <div class="solo">
+            <button class="btn" id="solo" type="button">Igraj protiv kompjutera <kbd>B</kbd></button>
+            <p class="fineprint">Dva igrača: oba pritisnu „Spreman“.<br>Tastatura: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> i strelice, <kbd>Space</kbd>.</p>
+          </div>
 
           <div class="board">
             <h2 class="h3">Rekord dana</h2>
@@ -72,7 +76,10 @@
         </div>
       </div>
 
-      <ul class="legend" id="legend" aria-label="Šta radi koji stiker"></ul>
+      <div class="legend-wrap">
+        <h2 class="h3">Svaki stiker menja kako se krećeš</h2>
+        <ul class="legend" id="legend" aria-label="Šta radi koji stiker"></ul>
+      </div>
     </section>
 
     <!-- ============ DUEL ============ -->
@@ -154,7 +161,11 @@
         <h2 class="display display--md" id="bonus-title" tabindex="-1">Tvoji stikeri</h2>
         <ul class="prize-list prize-list--big" id="bonus-prizes"></ul>
         <p class="lead">Odgovori tačno na jedno pitanje o JetBrainsu i stikeri se dupliraju. Pogrešan odgovor ih briše.</p>
-        <p class="phone-hint"><span class="phone-hint__icon" aria-hidden="true"></span>Odluči na telefonu: <b>Uzmi</b> ili <b>Duplo</b><span class="kbd-hint"> · tastatura <kbd>U</kbd> / <kbd>R</kbd></span></p>
+        <p class="phone-hint phone-only"><span class="phone-hint__icon" aria-hidden="true"></span>Odluči na telefonu: <b>Uzmi</b> ili <b>Duplo</b></p>
+        <div class="btn-row local-only" id="offer-btns">
+          <button class="btn btn--xl" type="button" data-choice="keep">Uzmi stikere <kbd>U</kbd></button>
+          <button class="btn btn--primary btn--xl" type="button" data-choice="risk">Duplo <kbd>R</kbd></button>
+        </div>
       </div>
 
       <div class="center" id="quiz" hidden>
@@ -165,12 +176,12 @@
           </div>
           <h2 class="quiz__q" id="quiz-q" tabindex="-1"></h2>
           <div class="quiz__answers">
-            <span class="answer" data-answer="true">Da</span>
-            <span class="answer" data-answer="false">Ne</span>
+            <button class="answer" type="button" data-answer="true">Da<kbd class="local-only">D</kbd></button>
+            <button class="answer" type="button" data-answer="false">Ne<kbd class="local-only">N</kbd></button>
           </div>
           <p class="quiz__why" id="quiz-why" role="status" aria-live="polite"></p>
         </div>
-        <p class="phone-hint" id="quiz-hint"><span class="phone-hint__icon" aria-hidden="true"></span>Odgovori na telefonu<span class="kbd-hint"> · tastatura <kbd>D</kbd> / <kbd>N</kbd></span></p>
+        <p class="phone-hint phone-only" id="quiz-hint"><span class="phone-hint__icon" aria-hidden="true"></span>Odgovori na telefonu</p>
       </div>
     </section>
 
@@ -184,7 +195,8 @@
         <h2 class="display display--md" id="final-title" tabindex="-1"></h2>
         <p class="lead" id="final-copy"></p>
         <ul class="prize-list prize-list--big" id="final-prizes"></ul>
-        <p class="fineprint">Nova igra počinje sama za <span id="final-timer">45</span> s, ili pritisni „Nova igra“ na telefonu (<kbd>Space</kbd>).</p>
+        <ul class="final-ranks" id="final-ranks" aria-label="Mesto na rang listi dana"></ul>
+        <p class="fineprint">Mesta su slobodna. Sledeći igrači skeniraju QR za <span id="final-timer">8</span> s (<kbd>Space</kbd> odmah).</p>
       </div>
     </section>
   </main>
@@ -193,6 +205,7 @@
 
   <script src="js/vendor/qrcode.js"></script>
   <script src="js/config.js"></script>
+  <script src="js/ledger.js"></script>
   <script src="js/net.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/powers.js"></script>

@@ -41,6 +41,7 @@
     <div class="badge" id="lobby-badge"><span class="badge__shape"></span><span id="lobby-seat">Igrač 1</span></div>
     <p class="pv__text" id="lobby-other">Čeka se drugi igrač…</p>
     <button class="pbtn pbtn--ready" id="ready" type="button" aria-pressed="false">Spreman sam</button>
+    <button class="pbtn" id="solo" type="button" hidden>Igraj protiv kompjutera</button>
     <p class="pv__hint">Duel počinje kad oba igrača budu spremna. Džojstik se pojavljuje ovde.</p>
     <button class="plink" id="leave" type="button">Izađi iz igre</button>
   </section>
@@ -101,8 +102,12 @@
     <img class="pv__kodee" src="assets/brand/kodee.svg" alt="">
     <h1 class="pv__title" id="done-title"></h1>
     <ul class="pwon pwon--big" id="done-won"></ul>
+    <dl class="done-stats">
+      <div><dt>Stikera</dt><dd id="done-count">0</dd></div>
+      <div><dt>Poena</dt><dd id="done-score">0</dd></div>
+      <div><dt>Rang lista dana</dt><dd id="done-rank">–</dd></div>
+    </dl>
     <p class="pv__text" id="done-text"></p>
-    <button class="pbtn pbtn--primary" id="again" type="button">Nova igra</button>
   </section>
 
   <script src="js/net.js"></script>

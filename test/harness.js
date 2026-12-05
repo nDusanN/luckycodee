@@ -60,12 +60,14 @@
       /* ---------- slot: plan i raspodela ---------- */
       const E = LK.slotEngine;
       const S = LK.config.slot;
+      void S;
+      LK.settings = LK.ledger.normalizeSettings();
       let planOk = true;
-      for (let n = 1; n <= 20; n += 1) {
-        for (let k = 0; k < 30; k += 1) {
-          const p = E.plan(n);
+      for (let n = 1; n <= 5; n += 1) {
+        for (let c = 1; c <= 3; c += 1) {
+          const p = E.plan(n, c);
           const hits = p.filter(Boolean).length;
-          const want = Math.min(n, S.maxWins, Math.max(S.minWins, Math.round(n * S.hitRate)));
+          const want = Math.min(n, c);
           if (hits !== want) planOk = false;
           // ravnomerno: u svakom od `want` jednakih delova tačno jedan pogodak
           for (let s = 0; s < want; s += 1) {
@@ -75,9 +77,29 @@
           }
         }
       }
-      check(planOk, "plan: broj pogodaka i ravnomerna raspodela (1–20 spinova)");
+      check(planOk, "plan: broj pogodaka i ravnomerna raspodela (1–5 spinova, 1–3 stikera)");
       check(E.plan(1)[0] === true, "1 spin = garantovan stiker");
-      check(E.plan(20).filter(Boolean).length === S.maxWins, `20 spinova = najviše ${S.maxWins} stikera`);
+      // težine iz admina: prosek
+      const Lg = LK.ledger;
+      check(Math.abs(Lg.expected(Lg.weightsFor(1.5)) - 1.5) < 0.02 && Math.abs(Lg.expected(Lg.weightsFor(2.5)) - 2.5) < 0.02, "admin: prosek 1,5 i 2,5 daju tačne težine");
+      let drawn = 0;
+      for (let k = 0; k < 4000; k += 1) drawn += E.drawCount();
+      out.push(`     prosek izvučenih stikera: ${(drawn / 4000).toFixed(2)} (cilj ${Lg.expected(LK.settings.weights).toFixed(2)})`);
+      check(Math.abs(drawn / 4000 - Lg.expected(LK.settings.weights)) < 0.08, "izvučen broj stikera prati prosek iz admina");
+      // stikeri van stanja nikad nisu dobitak
+      LK.settings = Lg.normalizeSettings({ disabled: LK.slotSymbols.filter((x) => x.id !== "kotlin").map((x) => x.id) });
+      let onlyKotlin = true;
+      for (let k = 0; k < 200; k += 1) if (E.winSymbol().id !== "kotlin") onlyKotlin = false;
+      check(onlyKotlin, "isključeni stikeri se ne dele");
+      LK.settings = Lg.normalizeSettings({ disabled: LK.slotSymbols.map((x) => x.id) });
+      check(E.plan(5).filter(Boolean).length === 0, "nijedan stiker na stanju → nema dobitka");
+      LK.settings = Lg.normalizeSettings();
+      // rang lista: isti rezultat deli mesto
+      const day = Lg.emptyDay();
+      const ranks = Lg.applyGame(day, { ts: 1, outcome: "kept", prizes: { kotlin: 2 }, players: [{ name: "A", score: 9, token: "t1", view: { v: "done" } }, { name: "Kompjuter", score: 12, bot: true }] });
+      Lg.applyGame(day, { ts: 2, outcome: "none", prizes: {}, players: [{ name: "B", score: 12, token: "t2" }, { name: "C", score: 9, token: "t3" }] });
+      check(ranks[0].rank === 1 && ranks[1] === null && Lg.rankOf(day, 9).rank === 2 && day.board.length === 3, "rang lista: kompjuter se ne upisuje, mesto se računa");
+      check(day.given.kotlin === 2 && day.games === 2, "evidencija: podeljeni stikeri i broj igara");
       let sessOk = true;
       let rare = 0;
       let wins = 0;
@@ -102,6 +124,12 @@
       check(app.state.screen === "result" && document.querySelector("#result-title").textContent === "Nerešeno", "nerešeno: nema slota");
 
       app.state.screen = "lobby";
+      app.showResult({ scores: [14, 2], winner: 0, diff: 12 });
+      check(app.state.spinsTotal === 5, "razlika 12 → najviše 5 spinova");
+      app.state.screen = "lobby";
+      app.showResult({ scores: [3, 2], winner: 0, diff: 1 });
+      check(app.state.spinsTotal === 1, "razlika 1 → 1 spin");
+      app.state.screen = "lobby";
       app.showResult({ scores: [9, 4], winner: 0, diff: 5 });
       check(app.state.spinsTotal === 5, "pobeda 9:4 = 5 spinova");
       app.openSlot();
@@ -125,6 +153,8 @@
       app.answer(!app.state.question.a);
       check(Object.keys(before).every((k) => app.state.prizes[k] === before[k] * 2), "tačan odgovor duplira (samo jednom)");
       check(await until(() => app.state.screen === "final", 5000) && document.body.dataset.outcome === "doubled", "kraj: duplo");
+      check(document.querySelectorAll("#final-ranks li").length === 2, "kraj: mesto na rang listi za oba igrača");
+      check(app.store.day.games >= 1 && Object.values(app.store.day.given).reduce((a, b) => a + b, 0) === got * 2, "upisano: duplirani stikeri u evidenciji");
 
       app.state.screen = "lobby";
       app.showResult({ scores: [3, 1], winner: 0, diff: 2 });
@@ -140,6 +170,51 @@
       app.openBonus();
       app.decide("keep");
       check(document.body.dataset.outcome === "kept", "uzmi stikere");
+
+      /* ---------- bez telefona: dugmad na ekranu ---------- */
+      app.toLobby();
+      app.state.screen = "lobby";
+      app.showResult({ scores: [3, 1], winner: 0, diff: 2 });
+      app.state.prizes = { "Kotlin stiker": 1 };
+      app.openBonus();
+      check(document.body.classList.contains("is-local") && getComputedStyle(document.querySelector("#offer-btns")).display === "flex", "bez telefona: Uzmi / Duplo su dugmad na ekranu");
+      document.querySelector('#offer-btns [data-choice="risk"]').click();
+      check(!document.querySelector("#quiz").hidden, "klik na Duplo otvara pitanje");
+      document.querySelector(`#quiz .answer[data-answer="${app.state.question.a}"]`).click();
+      check(app.state.prizes["Kotlin stiker"] === 2, "klik na tačan odgovor duplira");
+
+      /* ---------- protiv kompjutera ---------- */
+      app.toLobby();
+      app.soloFromScreen();
+      check(app.seats[1].bot && app.state.screen === "duel", "B: igrač 1 protiv kompjutera");
+      app.duel.running = false;
+      app.duel.step(3.2);
+      app.duel.step(0.016);
+      const bx = app.duel.players[1].x;
+      for (let i = 0; i < 40; i += 1) app.duel.step(0.03);
+      check(Math.abs(app.duel.players[1].x - bx) > 20 || Math.abs(app.duel.players[1].y - app.duel.height / 2) > 20, "kompjuter se sam kreće ka stikerima");
+      app.duel.stop();
+      // ceo duel protiv kompjutera (igrač stoji): kompjuter završi između 12 i 19, nikad više
+      const botScores = [];
+      const origEnd = app.duel.onEnd;
+      for (let k = 0; k < 8; k += 1) {
+        app.toLobby();
+        app.soloFromScreen();
+        app.duel.running = false;
+        app.duel.onEnd = () => {};
+        app.duel.step(3.2);
+        let guard = 0;
+        while (app.duel.phase === "running" && guard < 2000) { app.duel.step(0.03); guard += 1; }
+        botScores.push(`${app.duel.players[1].score}/${app.duel.players[1].cap}`);
+      }
+      app.duel.onEnd = origEnd;
+      out.push(`     kompjuter (poeni/cilj): ${botScores.join(", ")}`);
+      const finals = botScores.map((x) => Number(x.split("/")[0]));
+      check(finals.every((x) => x <= 19) && finals.filter((x) => x >= 12).length >= 6, "kompjuter završi oko svog cilja (12–19), nikad preko 19");
+      app.showResult({ scores: [2, 6], winner: 1, diff: 4 });
+      check(app.state.spinsTotal === 0 && document.querySelector("#result-title").textContent.includes(LK.config.botName), "kompjuter pobedi → nema slota");
+      check(await until(() => app.state.screen === "final", 6000) && document.body.dataset.outcome === "botwon", "kraj: kompjuter pobedio, bez stikera");
+      check(!app.seats.some((s) => s.bot), "posle kraja mesta su slobodna");
 
       /* ---------- duel ---------- */
       app.toLobby();
@@ -201,7 +276,7 @@
     document.querySelector("#qr").innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
     document.querySelector("#join-url").textContent = "192.168.1.20:8080/pad";
     document.querySelector("#join-qr").classList.add("has-qr");
-    try { localStorage.setItem(`lk-board-${new Date().toISOString().slice(0, 10)}`, JSON.stringify([{ name: "Ana", score: 21 }, { name: "Jovan", score: 18 }, { name: "Mila", score: 15 }])); } catch { /* */ }
+    app.store.day.board = [{ name: "Ana", score: 21, ts: 1 }, { name: "Jovan", score: 18, ts: 2 }, { name: "Mila", score: 15, ts: 3 }];
     if (screen === "lobby") { app.toLobby(); return; }
     if (screen === "duel") {
       const duel = app.duel;

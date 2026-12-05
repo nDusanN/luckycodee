@@ -1,6 +1,7 @@
 /*
  * Lucky Kodee: sva podešavanja i sadržaj na jednom mestu.
- * Osoblje štanda menja samo ovaj fajl.
+ * Osoblje štanda menja samo ovaj fajl. Nagrade, stikere na stanju i težinu kompjutera
+ * podešava admin na /admin (čuva se na serveru).
  */
 window.LK = window.LK || {};
 
@@ -15,16 +16,18 @@ LK.config = {
     kodeeLifetime: 4,
   },
   slot: {
-    maxSpins: null,         // null = spinova koliko je razlika u poenima
-    hitRate: 0.45,          // udeo spinova koji spajaju (raspoređeni ravnomerno)
-    minWins: 1,             // pobednik uvek dobije bar jedan stiker
-    maxWins: 3,             // najviše stikera po igri (pre dupliranja)
-    rareChance: 0.12,       // šansa da dobitak bude retki stiker (Kodee ili AI)
+    maxSpins: 5,            // spinova = razlika u poenima, ali najviše 5
     spinBaseMs: 1150,
     reelStaggerMs: 240,
     teaseMs: 900,
   },
   leaderboardSize: 5,
+  finalSeconds: 8,          // koliko kraj ostaje na velikom ekranu kad igrači imaju telefone
+  finalSecondsLocal: 20,    // ... a koliko kad se igra samo na laptopu (nema telefona da pokaže nagradu)
+  botName: "Kompjuter",
+  /* Kompjuter ne juri sve: svaka igra dobije nasumičan cilj u ovom opsegu i do njega stiže
+     ravnomerno kroz rundu. Kad ga dostigne, više ne kupi stikere. */
+  botScore: [12, 19],
 };
 
 /* Stikeri sa stola. `move` = kretanje u duelu (js/powers.js), `tile` = pozadina polja u slotu. */

@@ -1,16 +1,39 @@
-/* Kratki sintetizovani zvuci (bez fajlova, radi i offline). Zvuk je dodatak: greške se ignorišu. */
+/*
+ * Kratki sintetizovani zvuci (bez fajlova, radi i offline). Zvuk je dodatak: greške se ignorišu.
+ * Pretraživač pušta zvuk tek kad neko klikne ili pritisne taster na strani. Zato se zvuk
+ * "otključa" na prvi dodir/taster, a dotle dugme za zvuk u gornjoj traci pokazuje "Klikni za zvuk".
+ * Uključen/isključen zvuk se pamti i posle osvežavanja strane.
+ */
 (function () {
   "use strict";
   let ac = null;
   let muted = false;
+  try { muted = localStorage.getItem("lk-muted") === "1"; } catch { /* */ }
+  const listeners = [];
+  const notify = () => listeners.forEach((fn) => fn(LK.audioState()));
 
   function ctx() {
     const A = window.AudioContext || window.webkitAudioContext;
     if (!A) return null;
-    if (!ac) ac = new A();
-    if (ac.state === "suspended") ac.resume();
+    if (!ac) {
+      ac = new A();
+      ac.addEventListener("statechange", notify);
+    }
+    if (ac.state === "suspended") ac.resume().catch(() => {});
     return ac;
   }
+
+  // prvi klik / dodir / taster bilo gde na strani otključava zvuk
+  function unlock() {
+    const c = ctx();
+    if (c && c.state === "running") {
+      ["pointerdown", "keydown", "touchstart"].forEach((e) => window.removeEventListener(e, unlock, true));
+    }
+    notify();
+  }
+  ["pointerdown", "keydown", "touchstart"].forEach((e) => window.addEventListener(e, unlock, true));
+  // ako pretraživač dozvoljava zvuk bez klika (npr. kiosk režim), radi odmah
+  try { ctx(); } catch { /* */ }
 
   function tone(freq, dur, { type = "sine", gain = 0.12, to = null, delay = 0 } = {}) {
     if (muted) return;
@@ -60,5 +83,12 @@
   };
 
   LK.sound = (name) => { if (sounds[name]) sounds[name](); };
-  LK.setMuted = (m) => { muted = m; };
+  LK.setMuted = (m) => {
+    muted = m;
+    try { localStorage.setItem("lk-muted", m ? "1" : "0"); } catch { /* */ }
+    notify();
+  };
+  /* "muted" | "locked" (čeka klik) | "on" */
+  LK.audioState = () => (muted ? "muted" : !ac || ac.state !== "running" ? "locked" : "on");
+  LK.onAudio = (fn) => { listeners.push(fn); fn(LK.audioState()); };
 })();

@@ -70,6 +70,8 @@
         message("full", "Oba mesta su zauzeta", "Sačekaj da se završi ova igra, pa uđi.", "Probaj ponovo");
         return;
       case "released":
+        // kraj igre ostaje na telefonu: bez nove igre
+        if (view && view.v === "done") return;
         joined = false;
         wantSeat = false;
         $("#me").textContent = "";
@@ -115,7 +117,8 @@
         const r = $("#ready");
         r.setAttribute("aria-pressed", String(m.ready));
         r.textContent = m.ready ? "Spreman ✓" : "Spreman sam";
-        $("#lobby-other").textContent = !m.other.joined ? "Čeka se drugi igrač…" : m.other.ready ? `${m.other.name} je spreman.` : `${m.other.name} je tu, ali nije spreman.`;
+        $("#lobby-other").textContent = !m.other.joined ? "Čeka se drugi igrač… ili igraj sam." : m.other.ready ? `${m.other.name} je spreman.` : `${m.other.name} je tu, ali nije spreman.`;
+        $("#solo").hidden = m.other.joined;
         break;
       }
       case "stick":
@@ -152,15 +155,25 @@
         break;
       case "done": {
         const t = {
-          kept: ["Stikeri su tvoji!", "Pokaži veliki ekran osoblju štanda."],
-          doubled: ["Duplo!", "Pokaži veliki ekran osoblju štanda."],
-          lost: ["Ovaj put ništa", "Pogrešan odgovor. Probaj ponovo!"],
-          none: ["Ovaj put ništa", "Slot nije spojio. Probaj ponovo!"],
-          spectator: ["Hvala na igri!", "Probaj ponovo i osvoji stiker."],
-        }[m.outcome] || ["Kraj", ""];
+          kept: ["Stikeri su tvoji!", "Pokaži ovaj ekran osoblju štanda i uzmi stikere."],
+          doubled: ["Duplo!", "Pokaži ovaj ekran osoblju štanda i uzmi duple stikere."],
+          lost: ["Ovaj put bez stikera", "Pogrešan odgovor je obrisao stikere. Hvala na igri!"],
+          none: ["Ovaj put bez stikera", "Slot nije spojio. Hvala na igri!"],
+          botwon: ["Kompjuter je pobedio", "Ovaj put bez stikera. Hvala na igri!"],
+          spectator: ["Hvala na igri!", "Pobednik nosi stikere. Dobra borba!"],
+        }[m.outcome] || ["Kraj", "Hvala na igri!"];
+        const count = (m.won || []).reduce((a, p) => a + p.qty, 0);
+        // igra je gotova: telefon više nije u igri (za novu igru se ponovo skenira QR)
+        joined = false;
+        wantSeat = false;
         $("#done-title").textContent = t[0];
         $("#done-text").textContent = t[1];
-        $("#done-won").innerHTML = wonHtml(m.won);
+        $("#done-won").innerHTML = wonHtml(m.won || []);
+        $("#done-count").textContent = String(count);
+        $("#done-score").textContent = m.score === undefined ? "–" : String(m.score);
+        $("#done-rank").innerHTML = m.rank ? `${m.rank}.<small>od ${m.of}</small>` : "–";
+        document.body.dataset.outcome = count ? "win" : "none";
+        if (count && (!prev || prev.v !== "done")) buzz([60, 40, 60, 40, 200]);
         break;
       }
       default:
@@ -180,7 +193,7 @@
   tap("#risk", () => { $("#keep").disabled = $("#risk").disabled = true; net.send({ t: "choice", v: "risk" }); });
   tap("#yes", () => { $("#yes").disabled = $("#no").disabled = true; net.send({ t: "answer", v: true }); });
   tap("#no", () => { $("#yes").disabled = $("#no").disabled = true; net.send({ t: "answer", v: false }); });
-  tap("#again", () => net.send({ t: "again" }));
+  tap("#solo", () => { $("#solo").hidden = true; net.send({ t: "solo" }); });
 
   /* ---------- džojstik: prst bilo gde u zoni, baza se pojavi ispod prsta ---------- */
   const zone = $("#stick-zone");
@@ -281,6 +294,15 @@
   track.addEventListener("pointerup", endLever);
   track.addEventListener("pointercancel", endLever);
 
+  /* Ponovo skeniran QR često samo vrati staru karticu (bez osvežavanja). Ako je igra gotova
+     i telefon se vrati na stranu posle bar 5 s, prikaži ulazak u igru (ime je već upisano). */
+  let hiddenAt = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (view && view.v === "done" && hiddenAt && Date.now() - hiddenAt > 5000) { view = null; setView("join"); }
+  });
+  window.addEventListener("pageshow", (e) => { if (e.persisted && view && view.v === "done") { view = null; setView("join"); } });
+
   // spreči zumiranje dvostrukim dodirom i "pull to refresh"
   document.addEventListener("dblclick", (e) => e.preventDefault());
   document.addEventListener("touchmove", (e) => { if (e.target.closest(".stick-zone, .ptrack")) e.preventDefault(); }, { passive: false });
@@ -299,7 +321,7 @@
       lever: { v: "lever", spinsLeft: 4, busy: false, won: won.slice(0, 1) },
       choice: { v: "choice", won, decided: false },
       answer: { v: "answer", answered: false },
-      done: { v: "done", outcome: "doubled", won: won.map((w) => ({ ...w, qty: 2 })) },
+      done: { v: "done", outcome: "doubled", won: won.map((w) => ({ ...w, qty: 2 })), score: 14, rank: 3, of: 27 },
     };
     render({ ...base, ...views[demo] });
     if (demo === "stick") {

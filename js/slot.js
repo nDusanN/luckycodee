@@ -2,8 +2,9 @@
  * Slot 5×3: 5 rola, 5 linija isplate, Kodee je džoker.
  *
  * Kako se odlučuje ishod (kao na pravim aparatima, rezultat je odlučen pre animacije):
- *  - na početku slota se napravi plan za svih N spinova: koliko pogodaka (hitRate, uz
- *    minWins i maxWins) i na kojim spinovima, ravnomerno raspoređeno;
+ *  - na početku slota se napravi plan za svih N spinova: koliko pogodaka (1, 2 ili 3 po
+ *    težinama iz admina, ali ne više od broja spinova) i na kojim spinovima, ravnomerno raspoređeno;
+ *  - stikeri koje je admin isključio (nema ih na stanju) nikad nisu dobitak;
  *  - spin sa pogotkom dobije tačno jednu liniju jednog stikera (1 dobitak = 1 stiker);
  *  - spin bez pogotka je često "za dlaku" (dva ista + treći odmah pored linije).
  */
@@ -17,6 +18,8 @@
   const WILD = () => LK.slotSymbols.find((s) => s.wild);
   const NORMAL = () => LK.slotSymbols.filter((s) => !s.rare);
   const RARE = () => LK.slotSymbols.filter((s) => s.rare);
+  const settings = () => LK.settings || LK.ledger.DEFAULT_SETTINGS;
+  const inStock = (list) => { const off = new Set(settings().disabled); return list.filter((s) => !off.has(s.id)); };
 
   /* ---------- engine (bez DOM-a) ---------- */
   function pick(list) {
@@ -50,7 +53,7 @@
       const g = randomGrid();
       if (nearMiss) {
         const row = Math.floor(Math.random() * 3); // horizontalna linija
-        const sym = pick(NORMAL());
+        const sym = pick(inStock(NORMAL()).length ? inStock(NORMAL()) : NORMAL());
         g[0][row] = sym;
         g[1][row] = sym;
         g[2][row === 1 ? (Math.random() < 0.5 ? 0 : 2) : 1] = sym; // treći odmah pored linije
@@ -76,14 +79,29 @@
     return null;
   }
 
+  /* Stiker za dobitak, samo od onih koji su na stanju. null = ništa nije na stanju. */
   function winSymbol() {
-    return Math.random() < S.rareChance ? pick(RARE()) : pick(NORMAL());
+    const normal = inStock(NORMAL());
+    const rare = inStock(RARE());
+    if (!normal.length && !rare.length) return null;
+    const useRare = rare.length && (!normal.length || Math.random() < settings().rareChance);
+    return pick(useRare ? rare : normal);
+  }
+
+  /* Koliko stikera pobednik dobija u ovoj igri: 1, 2 ili 3 po težinama (manje / srednje / više). */
+  function drawCount() {
+    const w = settings().weights;
+    const levels = LK.ledger.LEVELS;
+    let r = Math.random() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < w.length; i += 1) { r -= w[i]; if (r < 0) return levels[i]; }
+    return levels[0];
   }
 
   /* Plan za N spinova: koliko pogodaka i na kojim spinovima (ravnomerno). */
-  function plan(spins) {
+  function plan(spins, count = drawCount()) {
     if (spins <= 0) return [];
-    const hits = Math.min(spins, S.maxWins, Math.max(S.minWins, Math.round(spins * S.hitRate)));
+    const nothing = !inStock(LK.slotSymbols).length;
+    const hits = nothing ? 0 : Math.min(spins, count);
     const out = Array(spins).fill(false);
     for (let k = 0; k < hits; k += 1) {
       const from = Math.floor((k * spins) / hits);
@@ -103,8 +121,8 @@
         if (i >= schedule.length) return null;
         const hit = schedule[i];
         i += 1;
-        if (hit) {
-          const sym = winSymbol();
+        const sym = hit ? winSymbol() : null;
+        if (sym) {
           const grid = winGrid(sym);
           if (grid) return { grid, wins: evaluate(grid), prize: sym.prize, symbol: sym };
         }
@@ -113,7 +131,7 @@
     };
   }
 
-  LK.slotEngine = { evaluate, plan, session, randomGrid, loseGrid, winGrid };
+  LK.slotEngine = { evaluate, plan, session, randomGrid, loseGrid, winGrid, drawCount, winSymbol };
 
   /* ---------- prikaz ---------- */
   function cellHtml(sym) {

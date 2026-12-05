@@ -75,18 +75,149 @@ main { min-height: calc(100vh - var(--topbar-h)); display: grid; }
 .board__list li.board__empty { display: block; color: var(--text-3); }
 .board__list li.board__empty::before { content: none; }
 
-.legend { display: grid; grid-template-columns: repeat(8, 1fr); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.legend li {
-  display: grid; justify-items: center; gap: 6px;
-  padding: var(--space-3) var(--space-2);
-  border-radius: var(--radius-m);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--tile) 22%, transparent), transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tile) 35%, transparent);
+.solo { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--space-4); }
+.solo .fineprint { line-height: 1.7; }
+
+/* ---------- stikeri i kretanja: svaka kartica sama pokazuje kako se igrač kreće ---------- */
+.legend-wrap { display: grid; gap: var(--space-3); }
+.legend { display: grid; grid-template-columns: repeat(8, 1fr); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.legend__card {
+  position: relative;
+  display: grid; justify-items: center; align-content: start; gap: var(--space-3);
+  padding: var(--space-4) var(--space-3);
+  overflow: hidden;
+  border-radius: var(--radius-l);
+  background:
+    radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tile) 34%, transparent), transparent 70%),
+    var(--surface-1);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tile) 45%, transparent), 0 18px 40px -24px var(--tile);
   text-align: center;
 }
-.legend img { width: 34px; height: 34px; }
-.legend span { font-size: 12px; line-height: 1.3; color: var(--text-2); }
-.legend b { display: block; font: 700 13px/1.3 var(--font-mono); color: var(--text); }
+/* odsjaj koji povremeno pređe preko kartice */
+.legend__card::after {
+  content: ""; position: absolute; inset: -40% -60%; pointer-events: none;
+  background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, .16) 50%, transparent 58%);
+  transform: translateX(-60%);
+  animation: legend-shine 5.5s ease-in-out infinite;
+  animation-delay: calc(var(--i) * .45s);
+}
+@keyframes legend-shine { 0%, 55% { transform: translateX(-60%); } 85%, 100% { transform: translateX(60%); } }
+
+.legend__icon {
+  display: grid; place-items: center;
+  width: 64px; height: 64px;
+  border-radius: 16px;
+  background: radial-gradient(120% 120% at 30% 20%, color-mix(in srgb, var(--tile) 70%, #fff 10%), color-mix(in srgb, var(--tile) 35%, #000) 70%);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .25), 0 10px 26px -8px var(--tile);
+  animation: legend-float 3.2s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -.4s);
+}
+.legend__icon img { width: 66%; height: 66%; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .45)); }
+@keyframes legend-float { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-5px) rotate(3deg); } }
+
+.legend__text { display: grid; gap: 2px; }
+.legend__text b { font: 700 14px/1.3 var(--font-mono); color: var(--text); }
+.legend__text strong { font: 800 18px/1.2 var(--font-mono); color: color-mix(in srgb, var(--tile) 55%, #fff); letter-spacing: -.02em; }
+.legend__text small { margin-top: 4px; font-size: 12px; line-height: 1.35; color: var(--text-2); text-wrap: balance; }
+
+/* mala staza: tačka je igrač, kvadratić je stiker */
+.legend__demo {
+  position: relative;
+  width: 100%; height: 44px;
+  border-radius: var(--radius-m);
+  background: rgba(0, 0, 0, .45);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.legend__dot, .legend__goal, .legend__fx { position: absolute; display: block; }
+.legend__dot {
+  z-index: 2;
+  left: 12%; top: 50%;
+  width: 12px; height: 12px; margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--tile) 80%, #fff);
+  animation: 2.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -.3s);
+}
+.legend__goal {
+  right: 10%; top: 50%;
+  width: 12px; height: 12px; margin-top: -6px;
+  border-radius: 3px;
+  background: var(--tile);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .85);
+}
+.legend__fx { inset: 0; pointer-events: none; }
+
+/* PyCharm: zmija vijuga i vuče rep */
+[data-move="snake"] .legend__dot {
+  animation-name: mv-snake; animation-timing-function: linear;
+  box-shadow: -7px 0 0 -2px color-mix(in srgb, var(--tile) 80%, #fff), -13px 0 0 -3px color-mix(in srgb, var(--tile) 60%, transparent), -19px 0 0 -4px color-mix(in srgb, var(--tile) 40%, transparent);
+}
+@keyframes mv-snake {
+  0% { left: 12%; transform: translateY(0); } 12.5% { transform: translateY(-9px); } 25% { transform: translateY(0); }
+  37.5% { transform: translateY(9px); } 50% { transform: translateY(0); } 62.5% { transform: translateY(-9px); }
+  75% { transform: translateY(0); } 87.5% { transform: translateY(9px); } 100% { left: 80%; transform: translateY(0); }
+}
+/* CLion: lav se šunja, pa skoči */
+[data-move="lion"] .legend__dot { animation-name: mv-lion; animation-timing-function: linear; }
+[data-move="lion"] .legend__fx::before {
+  content: ""; position: absolute; left: 38%; top: 50%; width: 10px; height: 10px; margin: -5px;
+  border-radius: 50%; border: 2px solid var(--tile);
+  animation: mv-roar 2.6s linear infinite; animation-delay: calc(var(--i) * -.3s);
+}
+@keyframes mv-lion { 0% { left: 12%; } 55% { left: 34%; transform: scale(.8); } 62% { transform: scale(1.5); } 70% { left: 80%; transform: scale(1); } 100% { left: 80%; } }
+@keyframes mv-roar { 0%, 55% { opacity: 0; transform: scale(.5); } 58% { opacity: 1; } 75%, 100% { opacity: 0; transform: scale(4); } }
+/* Kotlin: turbo, brzo i sa tragom */
+[data-move="turbo"] .legend__dot {
+  animation-name: mv-turbo; animation-duration: 1.3s; animation-timing-function: cubic-bezier(.5, 0, .2, 1);
+  box-shadow: -10px 0 0 -3px rgba(255, 255, 255, .7), -22px 0 0 -4px color-mix(in srgb, var(--tile) 80%, transparent), -34px 0 0 -5px color-mix(in srgb, var(--tile) 45%, transparent);
+}
+@keyframes mv-turbo { 0% { left: 8%; opacity: 0; } 10% { opacity: 1; } 80% { left: 84%; opacity: 1; } 100% { left: 84%; opacity: 0; } }
+/* Junie: autopilot vozi do stikera, isprekidana linija pokazuje cilj */
+[data-move="autopilot"] .legend__dot { animation-name: mv-auto; }
+[data-move="autopilot"] .legend__fx::before {
+  content: ""; position: absolute; left: 14%; right: 14%; top: 50%; height: 0;
+  border-top: 2px dashed color-mix(in srgb, var(--tile) 80%, #fff);
+  opacity: .7;
+  animation: mv-dash 2.6s ease-in-out infinite; animation-delay: calc(var(--i) * -.3s);
+  transform-origin: right;
+}
+@keyframes mv-auto { 0%, 10% { left: 12%; top: 30%; } 90%, 100% { left: 84%; top: 50%; } }
+@keyframes mv-dash { 0%, 10% { transform: scaleX(1); } 90%, 100% { transform: scaleX(0); } }
+/* WebStorm: munja, skokovi napred */
+[data-move="lightning"] .legend__dot { animation-name: mv-zap; animation-timing-function: steps(1, end); }
+[data-move="lightning"] .legend__fx::before {
+  content: ""; position: absolute; top: 50%; height: 2px; left: 12%; width: 22%; margin-top: -1px;
+  background: linear-gradient(90deg, transparent, #9EE2FF);
+  animation: mv-bolt 2.6s steps(1, end) infinite; animation-delay: calc(var(--i) * -.3s);
+}
+@keyframes mv-zap { 0% { left: 12%; } 30% { left: 36%; } 60% { left: 60%; } 85% { left: 84%; } 100% { left: 12%; } }
+@keyframes mv-bolt { 0% { left: 2%; opacity: 0; } 30% { left: 14%; opacity: 1; } 40% { opacity: 0; } 60% { left: 38%; opacity: 1; } 70% { opacity: 0; } 85% { left: 62%; opacity: 1; } 95%, 100% { opacity: 0; } }
+/* GoLand: tunel, izađe desno i uđe sleva */
+[data-move="tunnel"] .legend__dot { animation-name: mv-tunnel; animation-timing-function: linear; }
+[data-move="tunnel"] .legend__goal { right: auto; left: 30%; }
+[data-move="tunnel"] .legend__fx { background: linear-gradient(90deg, color-mix(in srgb, var(--tile) 60%, transparent), transparent 10%, transparent 90%, color-mix(in srgb, var(--tile) 60%, transparent)); }
+@keyframes mv-tunnel { 0% { left: 55%; opacity: 1; } 45% { left: 104%; opacity: 1; } 46% { left: -4%; opacity: 0; } 50% { opacity: 1; } 100% { left: 34%; } }
+/* Rider: drift, zaleti se, prokliza i odbije */
+[data-move="drift"] .legend__dot { animation-name: mv-drift; animation-timing-function: cubic-bezier(.6, 0, .2, 1); }
+[data-move="drift"] .legend__fx::before {
+  content: ""; position: absolute; left: 30%; right: 8%; top: 50%; height: 4px; margin-top: 4px; border-radius: 2px;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--tile) 50%, transparent) 0 4px, transparent 4px 8px);
+  animation: mv-skid 2.6s ease-in-out infinite; animation-delay: calc(var(--i) * -.3s);
+}
+@keyframes mv-drift { 0% { left: 10%; transform: translateY(0); } 55% { left: 94%; transform: translateY(4px) skewX(-20deg); } 75% { left: 82%; transform: translateY(0); } 100% { left: 10%; } }
+@keyframes mv-skid { 0%, 35% { opacity: 0; } 55% { opacity: 1; } 90%, 100% { opacity: 0; } }
+/* IntelliJ IDEA: magnet privlači stikere */
+[data-move="magnet"] .legend__dot { left: 30%; animation: none; }
+[data-move="magnet"] .legend__goal { animation: mv-pull 2.6s ease-in infinite; animation-delay: calc(var(--i) * -.3s); }
+[data-move="magnet"] .legend__fx::before {
+  content: ""; position: absolute; left: 30%; top: 50%; width: 16px; height: 16px; margin: -8px;
+  border-radius: 50%; border: 2px solid color-mix(in srgb, var(--tile) 80%, #fff);
+  animation: mv-field 1.3s ease-out infinite;
+}
+@keyframes mv-pull { 0%, 15% { right: 8%; opacity: 1; } 85% { right: 66%; opacity: 1; } 100% { right: 66%; opacity: 0; } }
+@keyframes mv-field { from { transform: scale(5); opacity: .7; } to { transform: scale(1); opacity: 0; } }
 
 /* ================= DUEL ================= */
 .screen--duel { display: grid; grid-template-rows: auto 1fr; gap: var(--space-4); padding-top: var(--space-4); }
@@ -205,7 +336,8 @@ body[data-winner="2"] .result__score { color: var(--p2); text-shadow: 0 0 60px r
 .quiz__q { margin: 0; font: 700 clamp(26px, 3.2vw, 42px)/1.25 var(--font-mono); letter-spacing: -.02em; text-wrap: balance; }
 .quiz__answers { display: flex; gap: var(--space-4); }
 .answer {
-  display: grid; place-items: center;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3);
+  border: 0; color: inherit;
   min-width: 170px; min-height: 72px;
   border-radius: var(--radius-m);
   background: var(--surface-2);
@@ -215,6 +347,9 @@ body[data-winner="2"] .result__score { color: var(--p2); text-shadow: 0 0 60px r
 }
 .quiz.is-right .answer:not(.is-correct), .quiz.is-wrong .answer:not(.is-correct):not(.is-picked) { opacity: .4; }
 .answer.is-picked { box-shadow: inset 0 0 0 2px var(--danger); }
+body.is-local .answer:not(:disabled) { cursor: pointer; }
+body.is-local .answer:not(:disabled):hover { background: var(--surface-3); }
+.answer kbd { font-size: 14px; }
 .answer.is-correct { box-shadow: inset 0 0 0 2px var(--green); background: rgba(33, 215, 137, .14); }
 .quiz__why { margin: 0; min-height: 1.5em; max-width: 60ch; font-size: var(--fs-lead); color: var(--text-2); }
 .quiz.is-right .quiz__why b { color: var(--green); }
@@ -223,15 +358,42 @@ body[data-winner="2"] .result__score { color: var(--p2); text-shadow: 0 0 60px r
 @keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
 
 /* ================= KRAJ ================= */
+.final-ranks { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.final-ranks:empty { display: none; }
+.final-ranks li {
+  display: grid; grid-template-columns: 1fr auto; gap: 2px var(--space-4); align-items: baseline;
+  min-width: 220px; padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-m);
+  background: var(--surface-1);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--who) 55%, transparent);
+  text-align: left;
+}
+.final-ranks span { font: 700 16px/1.2 var(--font-mono); color: var(--who); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.final-ranks b { font: 800 22px/1 var(--font-mono); }
+.final-ranks small { grid-column: 1 / -1; font-size: 14px; color: var(--text-2); }
 body[data-outcome="lost"] .screen--final .host__kodee, body[data-outcome="none"] .screen--final .host__kodee { filter: grayscale(1) opacity(.7); animation: none; }
 body[data-outcome="doubled"] .screen--final .display { background: var(--ai-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
 /* ================= RESPONSIVE ================= */
+/* niži ekrani (laptop 900 px): manji naslov, da kartice stikera stanu bez skrolovanja */
+@media (min-width: 1101px) and (max-height: 1000px) {
+  .screen--lobby { gap: var(--space-5); padding-top: var(--space-5); }
+  .lobby .display { font-size: clamp(56px, 6.4vw, 92px); }
+  .lobby .host--lg .host__kodee { width: 84px; }
+  .lobby__hero { gap: var(--space-4); }
+  .how li { font-size: 17px; }
+  .join { gap: var(--space-3); padding: var(--space-4); }
+  .qr { width: 140px; height: 140px; }
+  .legend__card { gap: var(--space-2); padding: var(--space-3) var(--space-2); }
+  .legend__icon { width: 54px; height: 54px; }
+  .legend__demo { height: 36px; }
+}
 @media (max-width: 1100px) {
   .lobby { grid-template-columns: 1fr; }
   .legend { grid-template-columns: repeat(4, 1fr); }
 }
 @media (max-width: 640px) {
+  .solo { grid-template-columns: 1fr; }
   .join__qr { grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .seats { grid-template-columns: 1fr; }
   .legend { grid-template-columns: repeat(2, 1fr); }

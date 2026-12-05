@@ -45,6 +45,7 @@ img { display: block; max-width: 100%; }
   -webkit-user-select: text; user-select: text;
 }
 .field input:focus { outline: 2px solid var(--violet-soft); outline-offset: 1px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
 .pbtn {
   display: grid; place-items: center;
@@ -157,6 +158,15 @@ body[data-seat="1"] .stick-knob { border-radius: 22px; }
 .pwon .tile { --size: 34px; }
 .pwon--big { margin-top: 0; }
 .pwon:empty { display: none; }
+
+/* ---------- kraj: samo rezultat ---------- */
+.done-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: min(100%, 360px); margin: 0; }
+.done-stats div { display: grid; gap: 6px; padding: 12px 8px; border-radius: var(--radius-m); background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--line); }
+.done-stats dt { font: 600 12px/1.2 var(--font-mono); color: var(--text-3); }
+.done-stats dd { margin: 0; font: 800 22px/1 var(--font-mono); }
+.done-stats dd small { display: block; margin-top: 4px; font: 600 12px/1 var(--font-mono); color: var(--text-2); }
+body[data-outcome="win"] .done-stats div:first-child dd { color: var(--green); }
+body[data-v="done"][data-outcome="none"] .pv__kodee { filter: grayscale(1) opacity(.7); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }

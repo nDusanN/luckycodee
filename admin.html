@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="robots" content="noindex">
+  <title>Lucky Kodee · admin</title>
+  <link rel="icon" href="assets/brand/kodee.svg">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/pad.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin" data-v="login">
+  <header class="pbar">
+    <span class="pbar__brand"><img src="assets/brand/kodee.svg" alt="">Lucky Kodee · admin</span>
+    <span class="conn" id="conn" data-state="offline">Bez veze</span>
+  </header>
+
+  <!-- prijava -->
+  <section class="pv" id="login" aria-labelledby="login-title">
+    <img class="pv__kodee" src="assets/brand/kodee.svg" alt="">
+    <h1 class="pv__title" id="login-title">Admin štanda</h1>
+    <form class="login" id="login-form">
+      <label class="field">
+        <span>PIN</span>
+        <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12" required>
+      </label>
+      <p class="form-error" id="pin-error" role="alert" hidden>Pogrešan PIN.</p>
+      <button class="pbtn pbtn--primary" type="submit">Uđi</button>
+    </form>
+    <p class="pv__hint" id="login-hint">PIN je ispisan u terminalu gde je pokrenut server.</p>
+  </section>
+
+  <main class="panel" id="panel" hidden>
+    <!-- sada -->
+    <section class="card" aria-labelledby="live-title">
+      <div class="card__head">
+        <h2 class="card__title" id="live-title">Sada na ekranu</h2>
+        <span class="tag" id="live-screen">–</span>
+      </div>
+      <ul class="live-players" id="live-players"></ul>
+      <button class="pbtn pbtn--danger" id="stop" type="button">Prekini igru i oslobodi mesta</button>
+    </section>
+
+    <!-- danas -->
+    <section class="card" aria-labelledby="today-title">
+      <div class="card__head">
+        <h2 class="card__title" id="today-title">Danas</h2>
+        <span class="tag" id="today-date">–</span>
+      </div>
+      <dl class="stats">
+        <div><dt>Podeljeno stikera</dt><dd id="st-given">0</dd></div>
+        <div><dt>Odigranih igara</dt><dd id="st-games">0</dd></div>
+        <div><dt>Prosek po igri</dt><dd id="st-avg">0</dd></div>
+        <div><dt>Prosek po nagradi</dt><dd id="st-avg-prize">0</dd></div>
+      </dl>
+      <p class="note" id="st-outcomes"></p>
+    </section>
+
+    <!-- stikeri -->
+    <section class="card" aria-labelledby="stock-title">
+      <div class="card__head">
+        <h2 class="card__title" id="stock-title">Stikeri na stanju</h2>
+      </div>
+      <p class="note">Isključen stiker igra ne daje kao nagradu. Broj desno je koliko je podeljeno danas.</p>
+      <ul class="stock" id="stock"></ul>
+    </section>
+
+    <!-- nagrade -->
+    <section class="card" aria-labelledby="prize-title">
+      <div class="card__head">
+        <h2 class="card__title" id="prize-title">Nagrade po pobedi</h2>
+      </div>
+      <p class="avg"><b id="avg">1,5</b> <span>stikera u proseku po pobedi, pre „Duplo ili ništa“</span></p>
+      <div class="presets" role="group" aria-label="Brzo podešavanje proseka">
+        <button class="chip-btn" type="button" data-avg="1.2">1,2</button>
+        <button class="chip-btn" type="button" data-avg="1.5">1,5</button>
+        <button class="chip-btn" type="button" data-avg="2">2</button>
+        <button class="chip-btn" type="button" data-avg="2.5">2,5</button>
+      </div>
+      <ul class="levels" id="levels"></ul>
+      <div class="stepper-row">
+        <span><b>Retki stikeri</b><small>Kodee i Supercharged AI, udeo dobitaka</small></span>
+        <div class="stepper">
+          <button type="button" data-rare="-1" aria-label="Manje retkih">−</button>
+          <output id="rare">12%</output>
+          <button type="button" data-rare="1" aria-label="Više retkih">+</button>
+        </div>
+      </div>
+      <p class="note">Spinova je koliko je razlika u poenima, najviše 5. Kad je spinova manje od izvučenog broja, pobednik dobija onoliko koliko ima spinova.</p>
+    </section>
+
+    <!-- rang lista -->
+    <section class="card" aria-labelledby="board-title">
+      <div class="card__head">
+        <h2 class="card__title" id="board-title">Rang lista danas</h2>
+        <span class="tag" id="board-count">0</span>
+      </div>
+      <ol class="aboard" id="aboard"></ol>
+      <button class="plink" id="clear-board" type="button">Obriši rang listu za danas</button>
+    </section>
+
+    <!-- istorija -->
+    <section class="card" aria-labelledby="hist-title">
+      <div class="card__head">
+        <h2 class="card__title" id="hist-title">Po danima</h2>
+      </div>
+      <table class="hist">
+        <thead><tr><th scope="col">Dan</th><th scope="col">Igara</th><th scope="col">Stikera</th></tr></thead>
+        <tbody id="hist"></tbody>
+      </table>
+      <p class="note">Sve se čuva na laptopu u <code>data/lucky-kodee.json</code> (uz rezervnu kopiju). Restart servera ili ekrana ništa ne briše.</p>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/ledger.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

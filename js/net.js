@@ -7,7 +7,7 @@ window.LK = window.LK || {};
 (function () {
   "use strict";
 
-  LK.connect = function connect(role, onMessage, onStatus = () => {}) {
+  LK.connect = function connect(role, onMessage, onStatus = () => {}, hello = () => ({})) {
     const api = { online: false, send() {} };
     if (!/^https?:$/.test(location.protocol)) { onStatus("offline"); return api; }
     let ws = null;
@@ -19,7 +19,7 @@ window.LK = window.LK || {};
       ws = new WebSocket(url);
       ws.addEventListener("open", () => {
         retry = 500;
-        ws.send(JSON.stringify({ t: "hello", role }));
+        ws.send(JSON.stringify({ ...hello(), t: "hello", role }));
       });
       ws.addEventListener("message", (e) => {
         let msg;
@@ -36,6 +36,7 @@ window.LK = window.LK || {};
       ws.addEventListener("error", () => ws.close());
     }
 
+    api.reconnect = () => { if (ws) ws.close(); };
     api.send = (msg) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); };
     open();
     return api;
