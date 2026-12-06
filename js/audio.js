@@ -2,13 +2,14 @@
  * Kratki sintetizovani zvuci (bez fajlova, radi i offline). Zvuk je dodatak: greške se ignorišu.
  * Pretraživač pušta zvuk tek kad neko klikne ili pritisne taster na strani. Zato se zvuk
  * "otključa" na prvi dodir/taster, a dotle dugme za zvuk u gornjoj traci pokazuje "Klikni za zvuk".
- * Uključen/isključen zvuk se pamti i posle osvežavanja strane.
+ * Zvuk je uvek uključen kad se strana otvori. Dugme za isključivanje važi samo dok se strana ne osveži,
+ * da zaostalo "isključeno" (npr. iz test/demo režima) nikad ne ostavi štand bez zvuka.
  */
 (function () {
   "use strict";
   let ac = null;
   let muted = false;
-  try { muted = localStorage.getItem("lk-muted") === "1"; } catch { /* */ }
+  try { localStorage.removeItem("lk-muted"); } catch { /* stara verzija je pamtila isključen zvuk */ }
   const listeners = [];
   const notify = () => listeners.forEach((fn) => fn(LK.audioState()));
 
@@ -84,8 +85,7 @@
 
   LK.sound = (name) => { if (sounds[name]) sounds[name](); };
   LK.setMuted = (m) => {
-    muted = m;
-    try { localStorage.setItem("lk-muted", m ? "1" : "0"); } catch { /* */ }
+    muted = !!m;
     notify();
   };
   /* "muted" | "locked" (čeka klik) | "on" */

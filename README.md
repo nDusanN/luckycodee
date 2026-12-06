@@ -15,7 +15,7 @@ Kako je igra napravljena u JetBrains Airu (Codex, Junie, Claude), opisano je u [
 
 Ručno: `node server.mjs` (isti PIN iz `data/pin.txt`; drugi PIN: `LK_PIN=4321 node server.mjs`)
 
-1. Veliki ekran je **http://localhost:8080**. Prebaci prozor na veliki ekran (⌃⌘F, ceo ekran). **Klikni jednom bilo gde na stranu** da se uključi zvuk (pretraživač ne pušta zvuk pre prvog klika; dugme za zvuk gore desno žuto pulsira i piše „Klikni za zvuk“ dok se to ne uradi). Uključen/isključen zvuk se pamti.
+1. Veliki ekran je **http://localhost:8080**. Prebaci prozor na veliki ekran (⌃⌘F, ceo ekran). Kad se pokrene dvoklikom na `Lucky Kodee.command`, ekran se otvara u posebnom Chrome prozoru i **zvuk radi odmah**, bez klika. Ako dugme za zvuk gore desno žuto pulsira i piše „Klikni za zvuk“ (npr. strana je otvorena ručno ili nema Chrome-a), **klikni jednom bilo gde na stranu**. Zvuk je uvek uključen kad se strana otvori. Isključivanje dugmetom važi samo do osvežavanja.
 2. Igrači skeniraju QR kod sa ekrana, upišu ime i pritisnu **Spreman sam**. Ako je igrač sam: **Igraj protiv kompjutera** (na telefonu ili `B` na laptopu). Kompjuter ne juri sve: u svakoj igri završi sa nasumičnih 12–19 poena (`botScore` u `js/config.js`).
 3. Osoblje na svom telefonu otvara admin: u lobiju pritisni **A** na laptopu i skeniraj QR (ili **http://<ip-laptopa>:8080/admin**), pa upiši PIN.
 4. **Bez telefona:** `Space` za dvoje na tastaturi, `B` protiv kompjutera. Pre starta igrači upišu imena na ekranu (idu na rang listu).

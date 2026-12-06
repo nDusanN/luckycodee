@@ -34,13 +34,33 @@ if [ -z "$LK_PIN" ]; then
 fi
 
 PORT="${PORT:-8080}"
+
+# Veliki ekran ide u poseban Chrome prozor kome je dozvoljen zvuk bez klika:
+# igrači igraju na telefonima, niko ne dodiruje laptop, a običan pretraživač bi ćutao do prvog klika.
+open_screen() {
+  local url="http://localhost:$PORT"
+  local app
+  for app in "Google Chrome" "Microsoft Edge" "Brave Browser" "Chromium"; do
+    if open -Ra "$app" >/dev/null 2>&1; then
+      open -na "$app" --args \
+        --user-data-dir="$PWD/data/screen-browser" \
+        --autoplay-policy=no-user-gesture-required \
+        --no-first-run --no-default-browser-check \
+        --app="$url"
+      return
+    fi
+  done
+  echo "  Nema Chrome-a: otvaram običan pretraživač. KLIKNI JEDNOM NA STRANU da se uključi zvuk."
+  open "$url"
+}
+
 # veliki ekran se otvori sam čim server proradi
 ( for _ in $(seq 1 40); do
-    if curl -s "http://localhost:$PORT/info" >/dev/null 2>&1; then open "http://localhost:$PORT"; break; fi
+    if curl -s "http://localhost:$PORT/info" >/dev/null 2>&1; then open_screen; break; fi
     sleep 0.25
   done ) &
 
-echo "  Prozor sa igrom se otvara sam. Prebaci ga na veliki ekran i pritisni ⌃⌘F (ceo ekran)."
+echo "  Prozor sa igrom se otvara sam (zvuk radi odmah). Prebaci ga na veliki ekran i pritisni ⌃⌘F (ceo ekran)."
 echo "  Ovaj prozor terminala NE zatvaraj dok traje štand."
 node server.mjs
 echo ""
