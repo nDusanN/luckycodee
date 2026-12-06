@@ -13,6 +13,8 @@
  *                                    pa telefoni mogu biti na bilo kojoj mreži ili mobilnim podacima
  */
 import http from "node:http";
+import https from "node:https";
+import { Resolver } from "node:dns";
 import { createHash, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
@@ -365,14 +367,29 @@ function startTunnel() {
     return;
   }
   tunnelProc = spawn("cloudflared", ["tunnel", "--no-autoupdate", "--url", `http://localhost:${PORT}`], { stdio: ["ignore", "pipe", "pipe"] });
+  let found = null;
+  const proc = tunnelProc;
   const read = (chunk) => {
     const m = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/.exec(String(chunk));
-    if (m && !publicUrl) {
-      publicUrl = m[0];
-      tunnelState = "on";
-      console.log(`  Tunel radi. Telefoni (bilo koja mreža): ${publicUrl}/pad`);
-      console.log(`  Admin (bilo koja mreža):            ${publicUrl}/admin\n`);
-    }
+    if (!m || found) return;
+    found = m[0];
+    // QR dobija javnu adresu tek kad ona stvarno radi: ko je pita prerano, njegov DNS
+    // (npr. ruter na Wi-Fi-ju) zapamti „ne postoji“ i telefon dobije „can't reach this page“.
+    (async () => {
+      for (let i = 0; i < 60 && tunnelProc === proc; i += 1) {
+        if (await tunnelAlive(found)) {
+          await new Promise((r) => setTimeout(r, 2000));
+          if (tunnelProc !== proc) return;
+          publicUrl = found;
+          tunnelState = "on";
+          console.log(`  Tunel radi. Telefoni (bilo koja mreža): ${publicUrl}/pad`);
+          console.log(`  Admin (bilo koja mreža):            ${publicUrl}/admin\n`);
+          return;
+        }
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+      if (tunnelProc === proc) { console.log("  Javna adresa se nije pojavila. Pokrećem tunel ponovo…"); proc.kill(); }
+    })();
   };
   tunnelProc.stdout.on("data", read);
   tunnelProc.stderr.on("data", read);
@@ -382,12 +399,47 @@ function startTunnel() {
     tunnelState = "off";
   });
   tunnelProc.on("exit", (code) => {
-    if (tunnelProc) console.log(`  Tunel se ugasio (kod ${code}). Telefoni sada rade samo na istoj Wi-Fi mreži.`);
+    const crashed = !!tunnelProc;
     publicUrl = null;
     tunnelProc = null;
     tunnelState = "off";
+    if (crashed && !stopping) {
+      console.log(`  Tunel se ugasio (kod ${code}). Pokrećem ga ponovo… (QR na ekranu se sam promeni)`);
+      tunnelState = "starting";
+      setTimeout(startTunnel, 3000);
+    }
   });
 }
+
+/* Cloudflare ume da ugasi besplatnu adresu dok cloudflared i dalje radi. Zato se adresa proverava
+   na 30 s; posle 2 neuspeha zaredom tunel se ponovo pokreće (nova adresa, ekran menja QR). */
+let stopping = false;
+let tunnelMisses = 0;
+/* Provera javne adrese preko javnog DNS-a (1.1.1.1), ne preko DNS-a ovog laptopa/rutera,
+   koji ume da zapamti staro „ne postoji“. */
+const publicDns = new Resolver();
+publicDns.setServers(["1.1.1.1", "8.8.8.8"]);
+function tunnelAlive(base) {
+  return new Promise((done) => {
+    const lookup = (host, opts, cb) => publicDns.resolve4(host, (err, list) => {
+      if (err || !list || !list.length) { cb(err || new Error("nema adrese")); return; }
+      if (opts && opts.all) cb(null, list.map((address) => ({ address, family: 4 })));
+      else cb(null, list[0], 4);
+    });
+    const req = https.get(`${base}/info`, { lookup, timeout: 8000 }, (res) => { res.resume(); done(res.statusCode === 200); });
+    req.on("timeout", () => req.destroy());
+    req.on("error", () => done(false));
+  });
+}
+setInterval(async () => {
+  if (!TUNNEL || !publicUrl || !tunnelProc) return;
+  tunnelMisses = (await tunnelAlive(publicUrl)) ? 0 : tunnelMisses + 1;
+  if (tunnelMisses >= 2) {
+    tunnelMisses = 0;
+    console.log(`  Javna adresa ${publicUrl} više ne radi.`);
+    tunnelProc.kill(); // exit → ponovo pokretanje
+  }
+}, 30000);
 
 server.on("error", (e) => {
   if (e.code === "EADDRINUSE") {
@@ -412,5 +464,5 @@ server.listen(PORT, () => {
 });
 
 // podaci se ne gube ni kad se server ugasi ili padne
-for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { saveNow(); if (tunnelProc) tunnelProc.kill(); process.exit(0); });
+for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { stopping = true; saveNow(); if (tunnelProc) tunnelProc.kill(); process.exit(0); });
 process.on("uncaughtException", (e) => { console.log(`  Greška (server nastavlja): ${e.stack || e}`); saveNow(); });

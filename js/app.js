@@ -277,6 +277,8 @@
   }
 
   let qrRetry = null;
+  // adresa tunela može da se promeni (ponovo pokrenut tunel): lobi povremeno osveži QR
+  setInterval(() => { if (state.screen === "lobby" && net.online) loadQr(); }, 15000);
   function loadQr() {
     clearTimeout(qrRetry);
     fetch("/info").then((r) => r.json()).then((info) => {
