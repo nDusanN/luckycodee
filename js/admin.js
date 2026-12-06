@@ -1,6 +1,7 @@
 /*
  * Lucky Kodee: admin za osoblje štanda (otvara se na telefonu: http://<ip-laptopa>:8080/admin).
- * Statistika dana, stikeri na stanju, raspodela nagrada, težina kompjutera, rang lista.
+ * Statistika dana, stikeri na stanju, raspodela nagrada, događaj (naziv, velika nagrada,
+ * težina kompjutera), rang lista i pomoć za osoblje.
  * Sve izmene idu na server (server.mjs), koji ih čuva na disku i šalje velikom ekranu.
  */
 (function () {
@@ -16,7 +17,7 @@
     set(k, v) { try { localStorage.setItem(k, v); } catch { /* privatni režim */ } },
   };
 
-  const SYMBOLS = [...LK.slotSymbols];
+  let SYMBOLS = [...LK.slotSymbols];
   const LEVEL_NAMES = ["Manje", "Srednje", "Više"];
   const SCREEN_NAMES = { lobby: "Lobi", duel: "Duel", result: "Rezultat", slot: "Slot", bonus: "Duplo ili ništa", final: "Kraj igre" };
   const OUTCOME_NAMES = { kept: "uzeli stikere", doubled: "duplirali", lost: "izgubili na pitanju", none: "slot nije spojio", botwon: "kompjuter pobedio" };
@@ -36,13 +37,18 @@
 
   function onMsg(msg) {
     if (msg.t === "denied") {
-      $("#pin-error").hidden = !pin;
+      $("#pin-error").textContent = msg.wait ? "Previše pogrešnih pokušaja. Sačekaj minut." : "Pogrešan PIN.";
+      $("#pin-error").hidden = !pin && !msg.wait;
       pin = "";
       showLogin();
       return;
     }
+    if (msg.t === "sticker-error") { addDone(msg.error); return; }
+    if (msg.t === "sticker-added") { addDone(null); return; }
     if (msg.t === "admin-state") {
       st = msg;
+      LK.applyCustomStickers(msg.stickers);
+      SYMBOLS = [...LK.slotSymbols];
       if (!sendTimer) settings = { ...msg.settings, weights: msg.settings.weights.slice(), disabled: msg.settings.disabled.slice() };
       store.set("lk-admin-pin", pin);
       document.body.dataset.v = "panel";
@@ -102,7 +108,7 @@
     $("#stock").innerHTML = SYMBOLS.map((s) => `
       <li class="${off.has(s.id) ? "is-out" : ""}">
         <span class="tile" style="--tile:${s.tile}"><img src="${s.src}" alt=""></span>
-        <span class="stock__name">${esc(s.name)}${s.rare ? "<small>retko</small>" : ""}</span>
+        <span class="stock__name">${esc(s.name)}${s.rare ? "<small>retko</small>" : ""}${s.custom ? `<button class="plink" type="button" data-remove="${s.id}" aria-label="Obriši stiker ${esc(s.name)}">Obriši</button>` : ""}</span>
         <b class="stock__given" aria-label="podeljeno danas">${st.given[s.id] || 0}</b>
         <button class="switch" type="button" role="switch" data-stock="${s.id}" aria-checked="${!off.has(s.id)}" aria-label="${esc(s.name)} na stanju"></button>
       </li>`).join("");
@@ -124,6 +130,12 @@
       </li>`).join("");
     $$("[data-avg]").forEach((b) => b.setAttribute("aria-pressed", String(Math.abs(L.expected(settings.weights) - Number(b.dataset.avg)) < 0.01)));
     $("#rare").textContent = `${Math.round(settings.rareChance * 100)}%`;
+
+    // događaj (polje koje se upravo kuca se ne prepisuje)
+    if (document.activeElement !== $("#set-event")) $("#set-event").value = settings.eventName;
+    $$("[data-bot]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.bot === settings.botLevel)));
+    const [lo, hi] = LK.config.botLevels[settings.botLevel];
+    $("#bot-range").textContent = `Završi sa ${lo}–${hi} poena`;
 
     // rang lista
     $("#board-count").textContent = `${st.board.length} ${st.board.length === 1 ? "igrač" : "igrača"}`;
@@ -164,12 +176,101 @@
     } else if (b.dataset.rare) {
       settings.rareChance = Math.max(0, Math.min(0.5, Math.round(settings.rareChance * 100 + Number(b.dataset.rare) * 2) / 100));
       pushSettings();
+    } else if (b.dataset.remove) {
+      const s = SYMBOLS.find((x) => x.id === b.dataset.remove);
+      if (s && confirm(`Obrisati stiker ${s.name}? Nestaje iz igre i sa liste.`)) net.send({ t: "admin:sticker-remove", id: s.id });
+    } else if (b.id === "add-rare") {
+      const on = b.getAttribute("aria-checked") !== "true";
+      b.setAttribute("aria-checked", String(on));
+      $("#add-move").disabled = on; // retki stikeri nisu u duelu
+    } else if (b.dataset.bot) {
+      settings.botLevel = b.dataset.bot;
+      pushSettings(true);
+    } else if (b.id === "reload") {
+      if (confirm("Osvežiti veliki ekran? Igra u toku se prekida, rang lista i stikeri ostaju.")) net.send({ t: "admin:do", do: "reload" });
     } else if (b.id === "stop") {
       if (confirm("Prekinuti igru u toku? Igrači ne dobijaju stikere.")) net.send({ t: "admin:do", do: "stop" });
     } else if (b.id === "clear-board") {
       if (confirm("Obrisati današnju rang listu? Broj podeljenih stikera ostaje.")) net.send({ t: "admin:do", do: "clear-board" });
     }
   });
+
+  /* ---------- događaj: tekst se šalje dok se kuca (sa malim zakašnjenjem) ---------- */
+  [["#set-event", "eventName"]].forEach(([sel, key]) => {
+    $(sel).addEventListener("input", (e) => {
+      if (!settings) return;
+      settings[key] = e.target.value;
+      pushSettings();
+    });
+  });
+
+  /* ---------- novi stiker ---------- */
+  const MAX_SIDE = 512;          // veće slike se smanje pre slanja
+  const MAX_BYTES = 1024 * 1024; // isto ograničenje kao na serveru
+  let image = null;              // data URL spreman za slanje
+
+  $("#add-move").innerHTML = LK.baseProducts.map((p) => `<option value="${p.move}">${esc(p.power)} (kao ${esc(p.name)})</option>`).join("");
+
+  const readAs = (file) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
+  const loadImg = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+
+  async function prepare(file) {
+    const url = await readAs(file);
+    const img = await loadImg(url); // proverava da je slika ispravna
+    if (file.type === "image/svg+xml") return url;
+    const k = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.naturalWidth * k));
+    c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/png");
+  }
+
+  function addError(text) { $("#add-error").textContent = text || ""; $("#add-error").hidden = !text; }
+
+  $("#add-file").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    const prev = $("#add-preview img");
+    image = null;
+    prev.hidden = true;
+    addError("");
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(file.type)) { addError("Slika mora biti PNG, JPG, WebP ili SVG."); return; }
+    try { image = await prepare(file); } catch { addError("Ova slika ne može da se otvori."); return; }
+    if (image.length * 0.75 > MAX_BYTES) { image = null; addError("Slika je veća od 1 MB."); return; }
+    prev.src = image;
+    prev.hidden = false;
+    if (!$("#add-name").value.trim()) $("#add-name").value = file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").slice(0, 22);
+  });
+
+  $("#add-tile").addEventListener("input", (e) => $("#add-preview").style.setProperty("--tile", e.target.value));
+
+  $("#add-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = $("#add-name").value.trim();
+    if (!image) { addError("Izaberi sliku."); $("#add-file").focus(); return; }
+    if (!name) { addError("Upiši ime stikera."); $("#add-name").focus(); return; }
+    addError("");
+    $("#add-submit").disabled = true;
+    $("#add-submit").textContent = "Dodajem…";
+    clearTimeout(addTimer); // ako veza pukne, dugme se ne zaglavi
+    addTimer = setTimeout(() => addDone("Server nije odgovorio. Proveri vezu i pokušaj ponovo."), 15000);
+    net.send({ t: "admin:sticker-add", image, sticker: { name, tile: $("#add-tile").value, move: $("#add-move").value, rare: $("#add-rare").getAttribute("aria-checked") === "true" } });
+  });
+
+  let addTimer = null;
+  function addDone(error) {
+    clearTimeout(addTimer);
+    $("#add-submit").disabled = false;
+    $("#add-submit").textContent = "Dodaj stiker";
+    if (error) { addError(error); return; }
+    image = null;
+    $("#add-form").reset();
+    $("#add-rare").setAttribute("aria-checked", "false");
+    $("#add-move").disabled = false;
+    $("#add-preview").style.setProperty("--tile", $("#add-tile").value);
+    $("#add-preview img").hidden = true;
+  }
 
   if (pin) $("#pin").value = pin;
   else showLogin();

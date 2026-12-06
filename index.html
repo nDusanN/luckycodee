@@ -6,9 +6,7 @@
   <meta name="theme-color" content="#000000">
   <title>Lucky Kodee</title>
   <link rel="icon" href="assets/brand/kodee.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap">
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/screens.css">
@@ -20,6 +18,7 @@
       <img class="brand__logo" src="assets/brand/jetbrains-white.svg" alt="JetBrains" width="131" height="28">
       <span class="brand__divider" aria-hidden="true"></span>
       <span class="brand__name">Lucky Kodee</span>
+      <span class="brand__event" id="event-name" hidden></span>
     </a>
     <ol class="steps" aria-label="Tok igre">
       <li data-step="duel"><span class="steps__n">1</span>Duel</li>
@@ -64,9 +63,13 @@
             <div class="seat seat--p1" data-seat="0"><span class="seat__dot"></span><span class="seat__name">Igrač 1</span><span class="seat__state">Čeka igrača</span></div>
             <div class="seat seat--p2" data-seat="1"><span class="seat__dot"></span><span class="seat__name">Igrač 2</span><span class="seat__state">Čeka igrača</span></div>
           </div>
+          <p class="fineprint seats__hint">Na telefonima: kad oba igrača pritisnu „Spreman“, duel kreće.</p>
           <div class="solo">
-            <button class="btn" id="solo" type="button">Igraj protiv kompjutera <kbd>B</kbd></button>
-            <p class="fineprint">Dva igrača: oba pritisnu „Spreman“.<br>Tastatura: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> i strelice, <kbd>Space</kbd>.</p>
+            <p class="solo__label">Bez telefona, na ovom laptopu</p>
+            <div class="solo__btns">
+              <button class="btn" id="duo" type="button">Dvoje na laptopu <kbd>Space</kbd></button>
+              <button class="btn" id="solo" type="button">Protiv kompjutera <kbd>B</kbd></button>
+            </div>
           </div>
 
           <div class="board">
@@ -77,7 +80,10 @@
       </div>
 
       <div class="legend-wrap">
-        <h2 class="h3">Svaki stiker menja kako se krećeš</h2>
+        <div class="collect">
+          <h2 class="collect__title">Sakupi ih sve</h2>
+          <p class="lead">Svaka ti daje drugu moć.</p>
+        </div>
         <ul class="legend" id="legend" aria-label="Šta radi koji stiker"></ul>
       </div>
     </section>
@@ -117,6 +123,7 @@
         <p class="pill" id="result-spins"></p>
         <p class="lead" id="result-copy"></p>
         <p class="record" id="result-record" hidden>Novi rekord dana!</p>
+        <p class="fineprint" data-idle hidden></p>
       </div>
     </section>
 
@@ -139,6 +146,7 @@
             <div class="lever" id="lever" aria-hidden="true"><i class="lever__track"></i><i class="lever__arm"><b></b></i></div>
           </div>
           <p class="slot-status" id="slot-status" role="status" aria-live="polite">Povuci ručku na telefonu</p>
+          <p class="fineprint cabinet__idle" data-idle hidden></p>
         </div>
 
         <aside class="prizes" aria-labelledby="prizes-title">
@@ -166,6 +174,7 @@
           <button class="btn btn--xl" type="button" data-choice="keep">Uzmi stikere <kbd>U</kbd></button>
           <button class="btn btn--primary btn--xl" type="button" data-choice="risk">Duplo <kbd>R</kbd></button>
         </div>
+        <p class="fineprint" data-idle hidden></p>
       </div>
 
       <div class="center" id="quiz" hidden>
@@ -182,6 +191,7 @@
           <p class="quiz__why" id="quiz-why" role="status" aria-live="polite"></p>
         </div>
         <p class="phone-hint phone-only" id="quiz-hint"><span class="phone-hint__icon" aria-hidden="true"></span>Odgovori na telefonu</p>
+        <p class="fineprint" data-idle hidden></p>
       </div>
     </section>
 
@@ -200,6 +210,43 @@
       </div>
     </section>
   </main>
+
+  <!-- igra bez telefona: imena za rang listu -->
+  <dialog class="dlg" id="names" aria-labelledby="names-title">
+    <form class="dlg__body" id="names-form">
+      <div class="host">
+        <img class="host__kodee" src="assets/brand/kodee.svg" alt="">
+        <p class="host__bubble" id="names-bubble">Kako se zovete?</p>
+      </div>
+      <h2 class="h2" id="names-title">Dvoje na jednoj tastaturi</h2>
+      <div class="dlg__fields">
+        <label class="field field--p1">
+          <span>Igrač 1 · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
+          <input id="name-0" type="text" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Igrač 1">
+        </label>
+        <label class="field field--p2" id="name-1-field">
+          <span>Igrač 2 · strelice</span>
+          <input id="name-1" type="text" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Igrač 2">
+        </label>
+      </div>
+      <p class="fineprint">Ime ide na rang listu dana. Može i bez imena.</p>
+      <div class="btn-row">
+        <button class="btn" type="button" id="names-cancel">Nazad <kbd>Esc</kbd></button>
+        <button class="btn btn--primary btn--xl" type="submit">Kreni <kbd>Enter</kbd></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- osoblje: A u lobiju → QR za admin na telefonu osoblja -->
+  <dialog class="dlg" id="staff" aria-labelledby="staff-title">
+    <div class="dlg__body">
+      <h2 class="h2" id="staff-title">Admin za osoblje</h2>
+      <div class="qr" id="staff-qr"></div>
+      <p class="join__url" id="staff-url"></p>
+      <p class="fineprint">Skeniraj telefonom osoblja i upiši PIN. Zatvara se samo za 30 s.</p>
+      <button class="btn" type="button" id="staff-close">Zatvori <kbd>Esc</kbd></button>
+    </div>
+  </dialog>
 
   <p class="sr-only" id="announcer" aria-live="polite"></p>
 

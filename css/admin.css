@@ -51,6 +51,21 @@ body.admin {
 .stock__given { font: 800 16px/1 var(--font-mono); color: var(--text-2); font-variant-numeric: tabular-nums; }
 .stock li.is-out .tile { filter: grayscale(1); opacity: .5; }
 .stock li.is-out .stock__name { color: var(--text-3); text-decoration: line-through; }
+.stock__name .plink { display: block; padding: 8px 0 0; text-align: left; cursor: pointer; }
+
+/* novi stiker */
+.add { display: grid; gap: 14px; padding-top: 16px; border-top: 1px solid var(--line); }
+.add__title { margin: 0; font: 700 15px/1.3 var(--font-mono); }
+.add__pick { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 12px; }
+.add__pick .tile { --size: 56px; }
+.add .field { width: 100%; min-width: 0; }
+.add .field input, .add .field select { min-width: 0; max-width: 100%; }
+/* isto kao .field input (pad.css) */
+.add .field select { min-height: 56px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-m); background: var(--surface-1); color: var(--text); font-size: 18px; }
+.add .field select:disabled { opacity: .45; }
+.add .field select:focus { outline: 2px solid var(--violet-soft); outline-offset: 1px; }
+.add .field input[type="file"] { padding: 10px 12px; font-size: 14px; }
+.add .field input[type="color"] { width: 72px; padding: 4px; cursor: pointer; }
 
 /* prekidač */
 .switch {
@@ -104,3 +119,15 @@ body.admin {
 .hist th { text-align: left; font: 600 12px/1.2 var(--font-mono); color: var(--text-3); padding: 0 0 8px; }
 .hist td { padding: 8px 0; border-top: 1px solid var(--line); font-family: var(--font-mono); }
 .hist th:not(:first-child), .hist td:not(:first-child) { text-align: right; }
+
+/* događaj */
+.card > .field { width: 100%; }
+.card > .field input { min-width: 0; }
+
+/* pomoć za osoblje */
+.help { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.help li { display: grid; gap: 4px; padding: 12px; border-radius: var(--radius-m); background: var(--surface-2); }
+.help b { font: 700 15px/1.3 var(--font-mono); }
+.help span { font-size: 14px; line-height: 1.45; color: var(--text-2); }
+.help i { font-style: normal; font-weight: 600; color: var(--text); }
+.aboard li.is-empty { display: block; }

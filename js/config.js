@@ -28,6 +28,15 @@ LK.config = {
   /* Kompjuter ne juri sve: svaka igra dobije nasumičan cilj u ovom opsegu i do njega stiže
      ravnomerno kroz rundu. Kad ga dostigne, više ne kupi stikere. */
   botScore: [12, 19],
+  /* Težinu bira osoblje u adminu (Lako / Normalno / Teško). Normalno = botScore. */
+  botLevels: { easy: [8, 14], normal: [12, 19], hard: [17, 23] },
+  /* Kad pobednik ode (ili mu se ugasi telefon), igra ne čeka zauvek. Sekunde bez akcije: */
+  idle: {
+    slot: 10,   // ručka se sama povuče
+    offer: 15,  // „Duplo ili ništa?“ → stikeri su automatski njegovi (Uzmi)
+    quiz: 20,   // nema odgovora → isteklo vreme (kao netačan odgovor)
+    draw: 25,   // posle nerešenog niko ne traži revanš → nazad u lobi
+  },
 };
 
 /* Stikeri sa stola. `move` = kretanje u duelu (js/powers.js), `tile` = pozadina polja u slotu. */
@@ -63,7 +72,7 @@ LK.paylines = [
 
 /* Kodee kao domaćin. Nasumično se bira jedna rečenica. */
 LK.kodeeSays = {
-  lobby: ["Skeniraj me telefonom!", "Dva igrača, jedan pobednik.", "Stikeri ne čekaju!"],
+  lobby: ["Skeniraj me telefonom!", "Dva igrača, jedan pobednik.", "Stikeri ne čekaju!", "Sakupi ih sve!", "Svaki IDE, druga moć."],
   ready: ["Spremni? Kreće za tren!", "Telefoni u ruke!"],
   win: ["Bravo! Ručka te čeka.", "Šampion! Idemo na slot."],
   draw: ["Nerešeno! Revanš?", "Isti rezultat. Još jednom!"],
@@ -94,4 +103,63 @@ LK.quiz = [
   { q: "PhpStorm je JetBrainsov programski jezik.", a: false, why: "PhpStorm je IDE za PHP, a PHP je jezik." },
   { q: "YouTrack je JetBrainsov alat za praćenje zadataka i projekata.", a: true, why: "YouTrack služi za praćenje zadataka i upravljanje projektima." },
   { q: "DataGrip je JetBrainsov IDE za Ruby.", a: false, why: "DataGrip je za baze podataka i SQL. Za Ruby postoji RubyMine." },
+  // Proizvodi
+  { q: "RustRover je JetBrainsov IDE za Ruby.", a: false, why: "RustRover je za Rust. Za Ruby postoji RubyMine." },
+  { q: "RubyMine je JetBrainsov IDE za Python.", a: false, why: "RubyMine je za Ruby i Rails. Za Python postoji PyCharm." },
+  { q: "DataSpell je JetBrainsov IDE za data science i analizu podataka.", a: true, why: "DataSpell je namenjen radu sa podacima, notebook-ovima i Pythonom." },
+  { q: "ReSharper je JetBrainsova ekstenzija za Visual Studio.", a: true, why: "ReSharper pomaže .NET developerima unutar Visual Studija." },
+  { q: "Qodana je JetBrainsov AI chatbot.", a: false, why: "Qodana je platforma za statičku analizu i kvalitet koda." },
+  { q: "JetBrains Toolbox App služi za instaliranje i ažuriranje JetBrains IDE-ova.", a: true, why: "Toolbox App na jednom mestu instalira, ažurira i pokreće sve JetBrains IDE-ove." },
+  { q: "Gradle je JetBrainsov alat za build.", a: false, why: "Gradle pravi firma Gradle Inc. JetBrains je doprineo Kotlin DSL za Gradle." },
+  { q: "Android Studio je zasnovan na IntelliJ IDEA platformi.", a: true, why: "Google je Android Studio napravio na osnovu IntelliJ IDEA." },
+  { q: "Fleet je JetBrainsov editor koji se i danas aktivno razvija.", a: false, why: "Fleet je ugašen u decembru 2025, a njegova platforma živi dalje u Airu." },
+  // Kotlin
+  { q: "Google je 2019. proglasio Kotlin preporučenim jezikom za Android.", a: true, why: "Na Google I/O 2019 Android je postao „Kotlin-first”." },
+  { q: "Kotlin može da se koristi samo za Android aplikacije.", a: false, why: "Kotlin radi i na serveru, webu i desktopu, a Kotlin Multiplatform deli kod između Androida i iOS-a." },
+  { q: "Kotlin je dobio ime po ostrvu.", a: true, why: "Ime je po ostrvu Kotlin kod Sankt Peterburga, kao što je Java ostrvo." },
+  { q: "Ktor je Kotlin framework za pravljenje veb servera i klijenata.", a: true, why: "Ktor je JetBrainsov asinhroni framework za server i klijent u Kotlinu." },
+  { q: "Compose Multiplatform je JetBrainsov framework za baze podataka.", a: false, why: "Compose Multiplatform je za korisnički interfejs na Androidu, iOS-u, desktopu i webu." },
+  // AI
+  { q: "U Airu mogu da rade i AI agenti drugih firmi, ne samo Junie.", a: true, why: "Air hostuje Junie, Claude, Codex, Gemini i druge agente preko ACP-a." },
+  { q: "ACP, protokol za AI agente u editorima, JetBrains je razvio potpuno sam.", a: false, why: "ACP (Agent Client Protocol) zajedno razvijaju JetBrains i Zed." },
+  { q: "JetBrains je svoj AI model za kod, Mellum, objavio kao open source.", a: true, why: "Mellum je od 2025. otvoren i dostupan na Hugging Face-u." },
+  // Studenti i zajednica
+  { q: "Studenti mogu besplatno da koriste JetBrains IDE-ove dok studiraju.", a: true, why: "Studentska licenca je besplatna za nekomercijalnu upotrebu i uključuje sve IDE-ove." },
+  { q: "Posle diplome bivši studenti gube svaki popust i plaćaju punu cenu.", a: false, why: "Bivši studenti dobijaju 40% popusta na ličnu pretplatu." },
+  { q: "WebStorm se plaća čak i kad ga koristiš za lične projekte.", a: false, why: "WebStorm je od 2024. besplatan za nekomercijalnu upotrebu, kao i Rider." },
+  { q: "JetBrains Academy je platforma za učenje programiranja.", a: true, why: "JetBrains Academy nudi kurseve programiranja, i to direktno u IDE-u." },
+  { q: "JetBrains nema nijednu kancelariju u Srbiji.", a: false, why: "JetBrains ima kancelariju u Beogradu." },
+  { q: "JetBrains nudi studentske prakse i u Srbiji.", a: true, why: "Srbija je među lokacijama za prakse na internship.jetbrains.com." },
+  { q: "Campus Ambassador je JetBrainsov program za studente.", a: true, why: "Ambasadori drže meetup-ove i radionice, a dobijaju mentore, swag i prednost za praksu." },
+  // Air, Junie i „čekaj, to može?“ funkcije IDE-a
+  { q: "U Airu može da radi samo jedan AI agent u isto vreme.", a: false, why: "Air pokreće više agenata jedan pored drugog i prati i pregleda njihov rad na jednom mestu." },
+  { q: "Air agentima daje alate IDE-a, pa prave manje grešaka i troše manje tokena.", a: true, why: "Agenti koriste determinističke alate IDE-a (pretraga, refaktorisanje, inspekcije) umesto da pogađaju." },
+  { q: "Junie može sam da pokrene testove i proveri da li njegova izmena radi.", a: true, why: "Junie pokreće testove i build i ispravlja kod dok ne prođe." },
+  { q: "Junie Lite se plaća čim ga prvi put pokreneš.", a: false, why: "Junie Lite je besplatan, pa svako može da proba AI agenta u IDE-u." },
+  { q: "Dvostruki Shift u JetBrains IDE-u pretražuje sve: fajlove, klase, akcije i podešavanja.", a: true, why: "To je Search Everywhere, jedna prečica za sve." },
+  { q: "Local History može da vrati obrisan fajl čak i kad projekat nije u Gitu.", a: true, why: "IDE sam pamti istoriju izmena fajlova, nezavisno od Gita." },
+  { q: "Kad preimenuješ klasu preko Refactor → Rename, moraš ručno da popraviš sva mesta gde se koristi.", a: false, why: "IDE sam menja svako mesto gde se klasa koristi, bezbedno i u celom projektu." },
+  { q: "IntelliJ IDEA ume da prevede Java fajl u Kotlin jednim potezom.", a: true, why: "Akcija Convert Java File to Kotlin File radi baš to." },
+  { q: "Alt+Enter u JetBrains IDE-u nudi brze popravke za kod na kom je kursor.", a: true, why: "Alt+Enter (⌥⏎ na Macu) je najpoznatija prečica: popravke, uvoz, refaktorisanje." },
 ];
+
+/* Stikeri dodati iz admina (slika + ime + boja + moć). Čuva ih server (data/stickers/),
+   a ekran ih ovde ubacuje u duel i u slot. Ugrađeni stikeri ostaju u LK.baseProducts / LK.baseSlotSymbols. */
+LK.baseProducts = LK.products.slice();
+LK.baseSlotSymbols = LK.slotSymbols.slice();
+LK.customStickers = [];
+LK.customSticker = function customSticker(c) {
+  const like = LK.baseProducts.find((p) => p.move === c.move) || LK.baseProducts[0];
+  return {
+    id: c.id, name: c.name, tile: c.tile, src: c.src, move: like.move, power: like.power, rule: like.rule,
+    prize: `${c.name} stiker`, weight: c.rare ? 3 : 10, rare: !!c.rare, custom: true,
+  };
+};
+LK.applyCustomStickers = function applyCustomStickers(list) {
+  LK.customStickers = (Array.isArray(list) ? list : []).map(LK.customSticker);
+  const normal = LK.customStickers.filter((s) => !s.rare);
+  const rare = LK.customStickers.filter((s) => s.rare);
+  LK.products = [...LK.baseProducts, ...normal]; // retki su samo u slotu, kao Kodee i AI
+  const i = LK.baseSlotSymbols.findIndex((s) => s.rare);
+  LK.slotSymbols = [...LK.baseSlotSymbols.slice(0, i), ...normal, ...LK.baseSlotSymbols.slice(i), ...rare];
+};

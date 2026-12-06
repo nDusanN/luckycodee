@@ -12,9 +12,13 @@
     disabled: [],             // id-jevi stikera kojih nema na stanju
     weights: [60, 30, 10],    // manje / srednje / više → prosek 1,5 stikera po pobedi
     rareChance: 0.12,         // udeo dobitaka koji su retki (Kodee, Supercharged AI)
+    eventName: "",            // naziv događaja u gornjoj traci (prazno = ne prikazuje se)
+    botLevel: "normal",       // težina kompjutera: easy | normal | hard (LK.config.botLevels)
   };
+  const BOT_LEVELS = ["easy", "normal", "hard"];
 
   const num = (v, min, max, def) => { const n = Number(v); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : def; };
+  const text = (v, def, max) => (typeof v === "string" ? v.replace(/[\u0000-\u001f<>"]/g, "").trim().slice(0, max) : def);
 
   function normalizeSettings(s) {
     const src = s && typeof s === "object" ? s : {};
@@ -25,6 +29,8 @@
       disabled: Array.isArray(src.disabled) ? [...new Set(src.disabled.filter((x) => typeof x === "string" && x.length < 40))] : [],
       weights,
       rareChance: num(src.rareChance, 0, 1, d.rareChance),
+      eventName: text(src.eventName, d.eventName, 40),
+      botLevel: BOT_LEVELS.includes(src.botLevel) ? src.botLevel : d.botLevel,
     };
   }
 
@@ -109,7 +115,7 @@
     };
   }
 
-  const api = { LEVELS, DEFAULT_SETTINGS, normalizeSettings, expected, weightsFor, today, emptyDay, normalizeDay, rankOf, top, applyGame, summary };
+  const api = { LEVELS, BOT_LEVELS, DEFAULT_SETTINGS, normalizeSettings, expected, weightsFor, today, emptyDay, normalizeDay, rankOf, top, applyGame, summary };
   if (typeof window !== "undefined") { window.LK = window.LK || {}; window.LK.ledger = api; }
   else globalThis.LKLedger = api;
 })();

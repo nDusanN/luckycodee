@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex">
   <title>Lucky Kodee · admin</title>
   <link rel="icon" href="assets/brand/kodee.svg">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/pad.css">
   <link rel="stylesheet" href="css/admin.css">
@@ -30,7 +30,7 @@
       <p class="form-error" id="pin-error" role="alert" hidden>Pogrešan PIN.</p>
       <button class="pbtn pbtn--primary" type="submit">Uđi</button>
     </form>
-    <p class="pv__hint" id="login-hint">PIN je ispisan u terminalu gde je pokrenut server.</p>
+    <p class="pv__hint" id="login-hint">PIN je ispisan u prozoru terminala na laptopu.</p>
   </section>
 
   <main class="panel" id="panel" hidden>
@@ -42,6 +42,8 @@
       </div>
       <ul class="live-players" id="live-players"></ul>
       <button class="pbtn pbtn--danger" id="stop" type="button">Prekini igru i oslobodi mesta</button>
+      <button class="pbtn" id="reload" type="button">Osveži veliki ekran</button>
+      <p class="note">Kad pobednik ode usred igre, igra sama nastavi posle 10–25 s. Osvežavanje ekrana ne briše rang listu ni stikere.</p>
     </section>
 
     <!-- danas -->
@@ -66,6 +68,36 @@
       </div>
       <p class="note">Isključen stiker igra ne daje kao nagradu. Broj desno je koliko je podeljeno danas.</p>
       <ul class="stock" id="stock"></ul>
+
+      <form class="add" id="add-form" aria-labelledby="add-title" novalidate>
+        <h3 class="add__title" id="add-title">Dodaj novi stiker</h3>
+        <div class="add__pick">
+          <span class="tile" id="add-preview" style="--tile:#6B57FF"><img alt="" hidden></span>
+          <label class="field">
+            <span>Slika (PNG, JPG, WebP ili SVG)</span>
+            <input id="add-file" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" required>
+          </label>
+        </div>
+        <label class="field">
+          <span>Ime</span>
+          <input id="add-name" type="text" maxlength="22" autocomplete="off" placeholder="npr. RustRover" required>
+        </label>
+        <label class="field">
+          <span>Boja polja</span>
+          <input id="add-tile" type="color" value="#6B57FF">
+        </label>
+        <label class="field">
+          <span>Moć u duelu</span>
+          <select id="add-move"></select>
+        </label>
+        <div class="stepper-row">
+          <span><b>Redak stiker</b><small>Samo u slotu, kao Kodee i Supercharged AI. Ne pojavljuje se u duelu.</small></span>
+          <button class="switch" id="add-rare" type="button" role="switch" aria-checked="false" aria-label="Redak stiker"></button>
+        </div>
+        <p class="form-error" id="add-error" role="alert" hidden></p>
+        <button class="pbtn pbtn--primary" id="add-submit" type="submit">Dodaj stiker</button>
+        <p class="note">Novi stiker odmah ulazi u duel i slot. Slika se čuva na laptopu u <code>data/stickers/</code>.</p>
+      </form>
     </section>
 
     <!-- nagrade -->
@@ -92,6 +124,25 @@
       <p class="note">Spinova je koliko je razlika u poenima, najviše 5. Kad je spinova manje od izvučenog broja, pobednik dobija onoliko koliko ima spinova.</p>
     </section>
 
+    <!-- događaj -->
+    <section class="card" aria-labelledby="event-title">
+      <div class="card__head">
+        <h2 class="card__title" id="event-title">Događaj</h2>
+      </div>
+      <label class="field">
+        <span>Naziv događaja (gore na ekranu)</span>
+        <input id="set-event" type="text" maxlength="40" autocomplete="off" placeholder="npr. Hakaton ETF 2026">
+      </label>
+      <div class="stepper-row">
+        <span><b>Kompjuter</b><small id="bot-range">Završi sa 12–19 poena</small></span>
+      </div>
+      <div class="presets" role="group" aria-label="Težina kompjutera">
+        <button class="chip-btn" type="button" data-bot="easy">Lako</button>
+        <button class="chip-btn" type="button" data-bot="normal">Normalno</button>
+        <button class="chip-btn" type="button" data-bot="hard">Teško</button>
+      </div>
+    </section>
+
     <!-- rang lista -->
     <section class="card" aria-labelledby="board-title">
       <div class="card__head">
@@ -112,6 +163,22 @@
         <tbody id="hist"></tbody>
       </table>
       <p class="note">Sve se čuva na laptopu u <code>data/lucky-kodee.json</code> (uz rezervnu kopiju). Restart servera ili ekrana ništa ne briše.</p>
+    </section>
+    <!-- pomoć -->
+    <section class="card" aria-labelledby="help-title">
+      <div class="card__head">
+        <h2 class="card__title" id="help-title">Kad nešto zapne</h2>
+      </div>
+      <ul class="help">
+        <li><b>Telefon ne može da uđe u igru</b><span>Konferencijski Wi-Fi često blokira telefone. Zatvori prozor terminala i pokreni <i>Lucky Kodee (bilo koja mreža)</i>. QR na ekranu se sam promeni.</span></li>
+        <li><b>Neko hoće da igra bez telefona</b><span>Na laptopu: <i>Space</i> za dvoje na tastaturi, <i>B</i> protiv kompjutera. Igrači upišu imena na ekranu.</span></li>
+        <li><b>Igrač je otišao usred igre</b><span>Ništa ne radi: igra sama nastavlja. Ako baš žuriš: <i>Prekini igru</i> gore.</span></li>
+        <li><b>Nestalo je nekog stikera</b><span>Isključi ga u <i>Stikeri na stanju</i>. Igra ga više ne daje.</span></li>
+        <li><b>Nema zvuka</b><span>Klikni jednom bilo gde na velikom ekranu.</span></li>
+        <li><b>Ekran je zaglavljen ili čudno izgleda</b><span><i>Osveži veliki ekran</i> gore. Rang lista i stikeri ostaju.</span></li>
+        <li><b>Laptop se ugasio ili je zatvoren terminal</b><span>Pokreni ponovo <i>Lucky Kodee</i> (dvoklik). Ništa nije izgubljeno.</span></li>
+        <li><b>Novi telefon za admin</b><span>Na velikom ekranu, u lobiju, pritisni <i>A</i> i skeniraj QR. PIN je isti.</span></li>
+      </ul>
     </section>
   </main>
 

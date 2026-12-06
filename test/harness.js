@@ -216,6 +216,79 @@
       check(await until(() => app.state.screen === "final", 6000) && document.body.dataset.outcome === "botwon", "kraj: kompjuter pobedio, bez stikera");
       check(!app.seats.some((s) => s.bot), "posle kraja mesta su slobodna");
 
+      /* ---------- igra bez telefona: imena ---------- */
+      app.toLobby();
+      document.querySelector("#duo").click();
+      const namesDlg = document.querySelector("#names");
+      check(namesDlg.open && !document.querySelector("#name-1-field").hidden, "Space bez telefona: pita imena za dvoje");
+      document.querySelector("#name-0").value = "Ana";
+      document.querySelector("#name-0").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+      check(namesDlg.open && document.activeElement === document.querySelector("#name-1"), "Enter posle prvog imena prelazi na drugo");
+      document.querySelector("#name-1").value = "  ";
+      document.querySelector("#names-form").requestSubmit();
+      check(!namesDlg.open && app.state.screen === "duel" && app.seats[0].name === "Ana" && app.seats[1].name === "Igrač 2", "imena idu u igru (prazno = Igrač 2)");
+      check(document.querySelector(".hud__player--p1 [data-name]").textContent === "Ana", "ime se vidi iznad poena");
+      app.duel.stop();
+      app.toLobby();
+      document.querySelector("#solo").click();
+      check(namesDlg.open && document.querySelector("#name-1-field").hidden && document.querySelector("#names-title").textContent.includes("kompjutera"), "B bez telefona: pita jedno ime");
+      document.querySelector("#names-cancel").click();
+      check(!namesDlg.open && app.state.screen === "lobby", "Nazad zatvara bez starta");
+      app.askSolo();
+      document.querySelector("#name-0").value = "Mila";
+      document.querySelector("#names-form").requestSubmit();
+      check(app.state.screen === "duel" && app.seats[0].name === "Mila" && app.seats[1].bot, "Mila protiv kompjutera");
+      app.duel.stop();
+
+      /* ---------- pitanja se ne ponavljaju ---------- */
+      app.state.quizBag = [];
+      localStorage.removeItem("lk-quiz-bag");
+      const seen = new Set();
+      for (let i = 0; i < LK.quiz.length; i += 1) seen.add(app.nextQuestion().q);
+      check(seen.size === LK.quiz.length, `svih ${LK.quiz.length} pitanja pre prvog ponavljanja`);
+      app.state.quizBag = []; // kao osvežavanje ekrana: špil se nastavlja iz pretraživača
+      const left = JSON.parse(localStorage.getItem("lk-quiz-bag")).length;
+      check(left === 0 && app.nextQuestion(), "posle punog kruga nov špil");
+      app.state.quizBag = [];
+      const deck = JSON.parse(localStorage.getItem("lk-quiz-bag"));
+      const nq = app.nextQuestion().q;
+      check(nq === deck[deck.length - 1], "osvežen ekran nastavlja isti špil");
+
+      /* ---------- podešavanja iz admina ---------- */
+      app.onNet({ t: "settings", settings: { ...app.store.settings, botLevel: "hard", eventName: "Hakaton ETF" } });
+      check(document.querySelector("#event-name").textContent === "Hakaton ETF" && !document.querySelector("#event-name").hidden, "naziv događaja u gornjoj traci");
+      app.toLobby();
+      app.soloFromScreen();
+      const hardCap = app.duel.players[1].cap;
+      check(hardCap >= 17 && hardCap <= 23, `teško: kompjuter cilja 17–23 (${hardCap})`);
+      app.duel.stop();
+      app.onNet({ t: "settings", settings: { ...app.store.settings, botLevel: "normal", eventName: "" } });
+      check(document.querySelector("#event-name").hidden, "prazan naziv događaja se ne prikazuje");
+
+      /* ---------- pobednik ode: igra ne čeka zauvek ---------- */
+      const idleWas = { ...LK.config.idle };
+      Object.assign(LK.config.idle, { slot: 1, offer: 1, quiz: 1, draw: 1 });
+      app.toLobby();
+      app.showResult({ scores: [6, 4], winner: 0, diff: 2 });
+      app.openSlot();
+      const idleEl = document.querySelector('section[data-screen="slot"] [data-idle]');
+      check(!idleEl.hidden && idleEl.textContent.includes("sama povlači"), "slot: vidi se odbrojavanje do automatske ručke");
+      check(await until(() => app.state.screen === "final" || (app.state.screen === "bonus" && app.state.offerDecided), 12000), "slot se sam odvrti, a ponuda se sama prihvati");
+      check(await until(() => app.state.screen === "final", 4000) && ["kept", "none"].includes(document.body.dataset.outcome), "bez odluke: stikeri ostaju pobedniku (Uzmi)");
+      app.toLobby();
+      app.showResult({ scores: [6, 4], winner: 0, diff: 2 });
+      app.openSlot();
+      app.state.prizes = { "Kotlin stiker": 1 };
+      app.state.spinsLeft = 0;
+      app.openBonus();
+      app.decide("risk");
+      check(await until(() => app.state.answered, 4000) && document.querySelector("#quiz-why").textContent.includes("Vreme je isteklo"), "pitanje bez odgovora: isteklo vreme");
+      check(await until(() => app.state.screen === "final", 5000) && document.body.dataset.outcome === "lost", "isteklo vreme = stikeri izgubljeni");
+      app.toLobby();
+      app.showResult({ scores: [5, 5], winner: null, diff: 0 });
+      check(await until(() => app.state.screen === "lobby", 4000), "nerešeno bez revanša: nazad u lobi");
+      Object.assign(LK.config.idle, idleWas);
+
       /* ---------- duel ---------- */
       app.toLobby();
       const duel = app.duel;
@@ -231,8 +304,11 @@
       duel.step(0.016);
       check(p1.score === 1 && p1.power && p1.power.move === tok.product.move, "pokupljen stiker: +1 i njegovo kretanje");
       check(!document.querySelector("#toast-0").hidden, "na ekranu se objasni šta moć radi");
-      for (let i = 0; i < 20; i += 1) duel.step(0.05);
-      check(duel.world.tokens.filter((t) => !t.kodee).length === LK.config.duel.onField, "pokupljen stiker se zameni novim");
+      // moć (npr. Junie autopilot) ume odmah da pokupi još jedan, pa se čeka dok se teren ne popuni
+      const full = () => duel.world.tokens.filter((t) => !t.kodee).length === LK.config.duel.onField;
+      let n = 0;
+      do { duel.step(0.05); n += 1; } while (n < 10 || (!full() && n < 60));
+      check(full(), "pokupljen stiker se zameni novim");
       const p2 = duel.players[1];
       duel.world.tokens.push({ x: p2.x, y: p2.y, product: LK.kodee, kodee: true, born: duel.world.time });
       const sc = p2.score;
@@ -278,6 +354,12 @@
     document.querySelector("#join-qr").classList.add("has-qr");
     app.store.day.board = [{ name: "Ana", score: 21, ts: 1 }, { name: "Jovan", score: 18, ts: 2 }, { name: "Mila", score: 15, ts: 3 }];
     if (screen === "lobby") { app.toLobby(); return; }
+    if (screen === "names") {
+      app.toLobby();
+      app.askNames("duo");
+      document.querySelector("#name-0").value = "Ana";
+      return;
+    }
     if (screen === "duel") {
       const duel = app.duel;
       app.startDuel();

@@ -5,7 +5,7 @@ main { min-height: calc(100vh - var(--topbar-h)); display: grid; }
 .center .lead { margin-inline: auto; }
 
 /* ================= LOBI ================= */
-.screen--lobby { display: grid; gap: clamp(24px, 3vw, 40px); align-content: start; }
+.screen--lobby { display: grid; gap: clamp(20px, 2.2vw, 32px); align-content: start; }
 .lobby {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(360px, .9fr);
@@ -75,11 +75,14 @@ main { min-height: calc(100vh - var(--topbar-h)); display: grid; }
 .board__list li.board__empty { display: block; color: var(--text-3); }
 .board__list li.board__empty::before { content: none; }
 
-.solo { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--space-4); }
-.solo .fineprint { line-height: 1.7; }
+.seats__hint { margin-top: calc(var(--space-2) * -1); }
+.solo { display: grid; gap: var(--space-2); }
+.solo__label { margin: 0; font: 600 13px/1.3 var(--font-mono); color: var(--text-3); }
+.solo__btns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.solo__btns .btn { padding: 0 var(--space-4); white-space: nowrap; }
 
 /* ---------- stikeri i kretanja: svaka kartica sama pokazuje kako se igrač kreće ---------- */
-.legend-wrap { display: grid; gap: var(--space-3); }
+.legend-wrap { display: grid; gap: var(--space-4); }
 .legend { display: grid; grid-template-columns: repeat(8, 1fr); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .legend__card {
   position: relative;
@@ -393,7 +396,7 @@ body[data-outcome="doubled"] .screen--final .display { background: var(--ai-grad
   .legend { grid-template-columns: repeat(4, 1fr); }
 }
 @media (max-width: 640px) {
-  .solo { grid-template-columns: 1fr; }
+  .solo__btns { grid-template-columns: 1fr; }
   .join__qr { grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .seats { grid-template-columns: 1fr; }
   .legend { grid-template-columns: repeat(2, 1fr); }
@@ -403,3 +406,19 @@ body[data-outcome="doubled"] .screen--final .display { background: var(--ai-grad
   .toast { max-width: calc(100% - 32px); }
   .host__bubble { white-space: normal; }
 }
+
+/* ---------- lobi: „Sakupi ih sve“ iznad kartica (hint da svaka ikonica ima svoju moć) ---------- */
+.collect { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-4); }
+.collect__title {
+  margin: 0;
+  font: 800 clamp(24px, 2.5vw, 36px)/1.1 var(--font-mono);
+  letter-spacing: -.03em;
+  background: linear-gradient(100deg, #fff 30%, #D9C8FF 60%, #FFB0D3 85%, #FFB27A);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.collect .lead { max-width: none; font: 700 var(--fs-lead)/1.3 var(--font-mono); color: var(--text-2); }
+
+/* odbrojavanje kad igrač ode (slot) */
+.cabinet__idle { text-align: center; }

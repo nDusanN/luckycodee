@@ -107,6 +107,7 @@
       case "store":
         store.date = msg.date;
         store.day = L.normalizeDay(msg.day);
+        LK.applyCustomStickers(msg.stickers);
         applySettings(msg.settings);
         renderBoard();
         return;
@@ -115,6 +116,7 @@
         return;
       case "admin":
         if (msg.do === "stop") stopAll();
+        if (msg.do === "reload") location.reload(); // osoblje osvežava ekran sa telefona; evidencija je na serveru
         return;
       case "solo":
         if (seat) startSolo(seat);
@@ -253,7 +255,7 @@
   }
 
   /* ================= LOBI ================= */
-  $("#legend").innerHTML = LK.products.map((p, i) => `
+  $("#legend").innerHTML = LK.baseProducts.map((p, i) => `
     <li class="legend__card" style="--tile:${p.tile}; --i:${i}" data-move="${p.move}">
       <span class="legend__icon"><img src="${p.src}" alt=""></span>
       <span class="legend__demo" aria-hidden="true"><i class="legend__dot"></i><i class="legend__fx"></i><i class="legend__goal"></i></span>
@@ -269,18 +271,23 @@
       $(".seat__state", el).textContent = s.bot ? "Kompjuter" : !s.padId ? "Čeka igrača" : s.ready ? "Spreman" : "Nije spreman";
     });
     $("#solo").disabled = seats.every((s) => s.padId) || state.screen !== "lobby";
+    // dvoje na laptopu samo kad niko nije ušao telefonom (inače telefoni biraju „Spreman“)
+    $("#duo").disabled = seats.some((s) => s.padId) || state.screen !== "lobby";
     $$(".hud__player").forEach((el, i) => { $("[data-name]", el).textContent = seats[i].name; });
   }
 
+  let qrRetry = null;
   function loadQr() {
+    clearTimeout(qrRetry);
     fetch("/info").then((r) => r.json()).then((info) => {
+      if (info.tunnel === "starting") qrRetry = setTimeout(loadQr, 2000); // javna adresa stiže za par sekundi
       const url = info.padUrls[0];
       if (!url) { $("#join-url").textContent = "Laptop nije na mreži. Telefoni ne mogu da se povežu."; return; }
       const qr = window.qrcode(0, "M");
       qr.addData(url);
       qr.make();
       $("#qr").innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
-      $("#join-url").textContent = url.replace(/^http:\/\//, "");
+      $("#join-url").textContent = url.replace(/^https?:\/\//, "");
       $("#join-qr").classList.add("has-qr");
     }).catch(() => {});
   }
@@ -338,6 +345,13 @@
     LK.settings = store.settings;
     if (offline) saveLocal();
     renderStickerGrid();
+    renderEvent();
+  }
+  /* Naziv događaja (gornja traka): podešava osoblje u adminu. */
+  function renderEvent() {
+    const { eventName } = store.settings;
+    $("#event-name").textContent = eventName;
+    $("#event-name").hidden = !eventName;
   }
   const bestToday = () => store.day.board.reduce((m, e) => Math.max(m, e.score), -1);
 
@@ -353,7 +367,35 @@
   const STEP_OF = { lobby: null, duel: "duel", result: "duel", slot: "slot", bonus: "bonus", final: "bonus" };
 
   function later(fn, ms) { const id = setTimeout(fn, ms); state.timers.push(id); return id; }
-  function clearTimers() { state.timers.forEach(clearTimeout); state.timers = []; clearInterval(state.finalTick); }
+  function clearTimers() { state.timers.forEach(clearTimeout); state.timers = []; clearInterval(state.finalTick); clearIdle(); }
+
+  /* ================= KAD IGRAČ ODE =================
+   * Pobednik ode, telefon mu se ugasi ili samo stoji: igra ne čeka zauvek (LK.config.idle).
+   * Odbrojavanje se vidi na ekranu ([data-idle] u trenutnom ekranu). */
+  const IDLE_TEXT = {
+    slot: (n) => `Ručka se sama povlači za ${n} s`,
+    offer: (n) => `Za ${n} s stikeri su automatski tvoji`,
+    quiz: (n) => `Još ${n} s za odgovor`,
+    draw: (n) => `Bez revanša, nazad u lobi za ${n} s`,
+  };
+  function armIdle(kind, onTimeout) {
+    clearIdle();
+    let left = LK.config.idle[kind];
+    const paint = () => $$(`section[data-screen="${state.screen}"] [data-idle]`).forEach((el) => { el.textContent = IDLE_TEXT[kind](left); el.hidden = false; });
+    paint();
+    state.idleKind = kind;
+    state.idleTick = setInterval(() => {
+      left -= 1;
+      if (left <= 0) { clearIdle(); onTimeout(); return; }
+      paint();
+    }, 1000);
+  }
+  function clearIdle() {
+    clearInterval(state.idleTick);
+    state.idleTick = null;
+    state.idleKind = null;
+    $$("[data-idle]").forEach((el) => { el.hidden = true; });
+  }
 
   function say(key, text) {
     const sec = $(`section[data-screen="${state.screen}"]`);
@@ -445,7 +487,7 @@
     renderSeats();
     show("duel");
     duel.start();
-    const [lo, hi] = LK.config.botScore;
+    const [lo, hi] = LK.config.botLevels[store.settings.botLevel] || LK.config.botScore;
     duel.players.forEach((p, i) => { p.cap = seats[i].bot ? randInt(lo, hi) : null; });
     announce("Duel počinje za 3 sekunde.");
   }
@@ -476,6 +518,7 @@
       document.body.dataset.winner = "";
       show("result", "#result-title");
       say("draw");
+      armIdle("draw", () => { seats.forEach(releaseSeat); toLobby(); });
     } else if (seats[r.winner].bot) {
       // kompjuter ne vrti slot i ne nosi stikere
       state.spinsTotal = state.spinsLeft = 0;
@@ -557,12 +600,14 @@
     updateSpinUi();
     setStatus(w.padId ? "Povuci ručku na telefonu" : "Pritisni <kbd>Space</kbd> za ručku");
     announce(`Slot. ${state.spinsLeft} ${spinsWord(state.spinsLeft)}.`);
+    armIdle("slot", pull);
   }
 
   function pull() {
     if (state.screen !== "slot" || slot.spinning || state.spinsLeft <= 0) return;
     const result = state.session.next();
     if (!result) return;
+    clearIdle();
     state.spinsLeft -= 1;
     LK.sound("lever");
     lever.classList.remove("is-pulled");
@@ -593,6 +638,7 @@
     updateSpinUi();
     sync();
     if (state.spinsLeft <= 0) later(openBonus, res.prize ? 2400 : 1600);
+    else armIdle("slot", pull);
   }
 
   /* ================= DUPLO ILI NIŠTA ================= */
@@ -609,16 +655,33 @@
     renderPrizes($("#bonus-prizes"), "");
     show("bonus", "#bonus-title");
     say("offer");
+    armIdle("offer", () => decide("keep"));
   }
 
+  /* Pitanja kao promešan špil: nijedno se ne ponavlja dok se ne izvuku sva. Špil se pamti u
+     pretraživaču, pa ni osvežavanje ekrana ni restart ne vraćaju već postavljena pitanja. */
+  const QUIZ_KEY = "lk-quiz-bag";
   function nextQuestion() {
-    if (!state.quizBag.length) state.quizBag = LK.quiz.slice().sort(() => Math.random() - 0.5);
-    return state.quizBag.pop();
+    const all = LK.quiz.map((q) => q.q);
+    let bag = state.quizBag;
+    if (!bag.length) { try { bag = JSON.parse(localStorage.getItem(QUIZ_KEY)) || []; } catch { bag = []; } }
+    bag = bag.filter((q) => all.includes(q)); // pitanja izbačena iz config.js ispadaju
+    if (!bag.length) {
+      bag = all.slice();
+      for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+      // novi špil ne počinje poslednjim pitanjem starog
+      if (bag.length > 1 && state.question && bag[bag.length - 1] === state.question.q) bag.unshift(bag.pop());
+    }
+    const q = bag.pop();
+    state.quizBag = bag;
+    try { localStorage.setItem(QUIZ_KEY, JSON.stringify(bag)); } catch { /* bez trajnog skladišta */ }
+    return LK.quiz.find((x) => x.q === q);
   }
 
   function decide(choice) {
     if (state.screen !== "bonus" || state.offerDecided) return;
     state.offerDecided = true;
+    clearIdle();
     $$("#offer-btns button").forEach((b) => { b.disabled = true; });
     if (choice === "keep") { showFinal("kept"); return; }
     state.question = nextQuestion();
@@ -634,13 +697,17 @@
     $("#quiz-q").focus({ preventScroll: true });
     LK.sound("question");
     sync();
+    armIdle("quiz", () => answer(null));
   }
 
+  /* value: true / false, ili null kad istekne vreme (računa se kao netačno) */
   function answer(value) {
     if (state.screen !== "bonus" || $("#quiz").hidden || state.answered) return;
     state.answered = true;
+    clearIdle();
     $$("#quiz .answer").forEach((b) => { b.disabled = true; });
-    const right = value === state.question.a;
+    const timedOut = value !== true && value !== false;
+    const right = !timedOut && value === state.question.a;
     const quiz = $("#quiz");
     $$(".answer", quiz).forEach((b) => {
       const v = b.dataset.answer === "true";
@@ -648,7 +715,8 @@
       if (v === state.question.a) b.classList.add("is-correct");
     });
     $(".quiz", quiz).classList.add(right ? "is-right" : "is-wrong");
-    $("#quiz-why").innerHTML = `<b>${right ? "Tačno." : "Netačno."}</b> ${state.question.why}`;
+    const verdict = right ? "Tačno." : timedOut ? `Vreme je isteklo. Tačno je „${state.question.a ? "Da" : "Ne"}“.` : "Netačno.";
+    $("#quiz-why").innerHTML = `<b>${verdict}</b> ${state.question.why}`;
     $("#quiz-hint").hidden = true;
     LK.sound(right ? "right" : "lose");
     if (right) Object.keys(state.prizes).forEach((k) => { state.prizes[k] *= 2; });
@@ -742,18 +810,20 @@
   /* ================= TASTATURA ================= */
   const MOVE_KEYS = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
   window.addEventListener("keydown", (e) => {
+    if (namesDlg.open || staffDlg.open) return; // dijalog ima svoje tastere (Enter, Esc)
     if (MOVE_KEYS.includes(e.code)) { keys.add(e.code); if (state.screen === "duel") e.preventDefault(); return; }
     if (e.repeat) return;
     if (e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement || e.target instanceof HTMLInputElement) return;
     if (e.code === "Space") {
       e.preventDefault();
-      if (state.screen === "lobby") startDuel();
+      if (state.screen === "lobby") startFromScreen();
       else if (state.screen === "result") { if (state.result && state.result.winner === null) startDuel(); else openSlot(); }
       else if (state.screen === "slot") pull();
       else if (state.screen === "final") toLobby();
       return;
     }
-    if (e.code === "KeyB" && state.screen === "lobby") { soloFromScreen(); return; }
+    if (e.code === "KeyB" && state.screen === "lobby") { askSolo(); return; }
+    if (e.code === "KeyA" && state.screen === "lobby") { showStaff(); return; }
     if (state.screen === "bonus") {
       if (e.code === "KeyU") decide("keep");
       if (e.code === "KeyR") decide("risk");
@@ -772,7 +842,63 @@
     startSolo(human);
     if (!human.padId && state.screen === "lobby") startDuel();
   }
-  $("#solo").addEventListener("click", soloFromScreen);
+
+  /* Igra bez telefona: pre starta igrači upišu imena (idu na rang listu dana). */
+  const namesDlg = $("#names");
+  let namesMode = "duo";
+  function askNames(mode) {
+    if (state.screen !== "lobby" || namesDlg.open) return;
+    namesMode = mode;
+    const solo = mode === "solo";
+    $("#names-title").textContent = solo ? "Ti protiv kompjutera" : "Dvoje na jednoj tastaturi";
+    $("#names-bubble").textContent = solo ? "Kako se zoveš?" : "Kako se zovete?";
+    $("#name-1-field").hidden = solo;
+    $("#name-0").value = "";
+    $("#name-1").value = "";
+    namesDlg.showModal();
+    $("#name-0").focus();
+  }
+  // telefon za laptopom (već upisao ime) ide odmah; inače imena
+  function askSolo() { if (seats.some((s) => s.padId)) soloFromScreen(); else askNames("solo"); }
+  function startFromScreen() { if (seats.some((s) => s.padId)) startDuel(); else askNames("duo"); }
+  $("#names-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    namesDlg.close();
+    const clean = (v, i) => v.trim().slice(0, 14) || `Igrač ${i + 1}`;
+    seats[0].name = clean($("#name-0").value, 0);
+    if (namesMode === "solo") { soloFromScreen(); return; }
+    seats[1].name = clean($("#name-1").value, 1);
+    renderSeats();
+    startDuel();
+  });
+  $("#names-cancel").addEventListener("click", () => namesDlg.close());
+  // dvoje: Enter u prvom polju prelazi na drugo, Enter u drugom kreće
+  $("#name-0").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && namesMode === "duo") { e.preventDefault(); $("#name-1").focus(); }
+  });
+  $("#duo").addEventListener("click", startFromScreen);
+
+  /* Osoblje: A u lobiju pokaže QR za admin (telefon osoblja), bez PIN-a na ekranu. */
+  const staffDlg = $("#staff");
+  let staffTimer = null;
+  function showStaff() {
+    if (staffDlg.open || offline) return;
+    fetch("/info").then((r) => r.json()).then((info) => {
+      const url = (info.padUrls[0] || "").replace(/\/pad$/, "/admin");
+      if (!url) return;
+      const qr = window.qrcode(0, "M");
+      qr.addData(url);
+      qr.make();
+      $("#staff-qr").innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+      $("#staff-url").textContent = url.replace(/^https?:\/\//, "");
+      staffDlg.showModal();
+      clearTimeout(staffTimer);
+      staffTimer = setTimeout(() => { if (staffDlg.open) staffDlg.close(); }, 30000);
+    }).catch(() => {});
+  }
+  $("#staff-close").addEventListener("click", () => staffDlg.close());
+
+  $("#solo").addEventListener("click", askSolo);
   $$("#offer-btns [data-choice]").forEach((b) => b.addEventListener("click", () => decide(b.dataset.choice)));
   $$("#quiz .answer").forEach((b) => b.addEventListener("click", () => answer(b.dataset.answer === "true")));
   $("#lever").addEventListener("click", () => { const w = winnerSeat(); if (w && !w.padId) pull(); });
@@ -803,7 +929,7 @@
   // Kodee povremeno kaže nešto novo u lobiju
   setInterval(() => { if (state.screen === "lobby") say("lobby"); }, 7000);
 
-  LK.app = { state, seats, duel, slot, net, store, show, startDuel, startSolo, soloFromScreen, showResult, openSlot, pull, afterSpin, openBonus, decide, answer, showFinal, toLobby, stopAll, join, onNet, setLever, botInput };
+  LK.app = { state, seats, duel, slot, net, store, show, nextQuestion, startDuel, startSolo, soloFromScreen, askSolo, askNames, startFromScreen, showStaff, showResult, openSlot, pull, afterSpin, openBonus, decide, answer, showFinal, toLobby, stopAll, join, onNet, setLever, botInput };
 
   /* test/demo režim: ?selftest ili ?demo=<ekran> */
   if (/[?&](selftest|demo)/.test(location.search)) {

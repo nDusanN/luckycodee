@@ -14,7 +14,11 @@
   const COLORS = ["#FF318C", "#2FA8FF"];
 
   const images = {};
-  [...LK.products, LK.kodee].forEach((p) => { const img = new Image(); img.src = p.src; images[p.id] = img; });
+  const imageOf = (p) => {
+    if (!images[p.id]) { const img = new Image(); img.src = p.src; images[p.id] = img; }
+    return images[p.id];
+  };
+  [...LK.products, LK.kodee].forEach(imageOf);
 
   class Duel {
     constructor({ canvas, ui, getInput, onEnd, onPickup }) {
@@ -332,7 +336,7 @@
       g.beginPath();
       g.roundRect(-s / 2 + 3, -s / 2 + 3, s - 6, s - 6, 9);
       g.fill();
-      const img = images[tok.product.id];
+      const img = imageOf(tok.product);
       const isz = s * 0.66;
       if (img && img.complete && img.naturalWidth) g.drawImage(img, -isz / 2, -isz / 2, isz, isz);
       g.restore();
@@ -397,7 +401,7 @@
       g.restore();
       if (!p.power) return;
       // ikonica moći sa prstenom preostalog vremena
-      const img = images[p.power.id];
+      const img = imageOf(p.power.product);
       const k = Math.max(0, (p.power.until - this.world.time) / C.powerSeconds);
       const bx = p.x;
       const by = p.y - p.r - 22;

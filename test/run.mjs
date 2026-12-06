@@ -55,7 +55,7 @@ try {
     const dir = join(root, "test", "shots");
     mkdirSync(dir, { recursive: true });
     const shots = [
-      ...["lobby", "duel", "result", "slot", "bonus", "quiz", "final"].map((s) => [`${s}`, `${base}?demo=${s}`, `${w},${h}`]),
+      ...["lobby", "names", "duel", "result", "slot", "bonus", "quiz", "final"].map((s) => [`${s}`, `${base}?demo=${s}`, `${w},${h}`]),
       ...["join", "lobby", "stick", "lever", "choice", "answer", "done"].map((s) => [`pad-${s}`, `file://${root}/pad.html?demo=${s}`, "500,900"]),
     ];
     for (const [name, url, size] of shots) {

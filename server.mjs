@@ -7,28 +7,52 @@
  * Server prosleđuje poruke (telefon → ekran, ekran → telefon) i čuva dnevnu evidenciju na disku:
  * rang listu, podeljene stikere i podešavanja (data/lucky-kodee.json, uz rezervnu kopiju .bak).
  * Logika igre živi na velikom ekranu (js/app.js). Admin (osoblje štanda): /admin, uz PIN.
- *   LK_PIN=4321 node server.mjs    → PIN za admin (podrazumevano 1234)
+ *   LK_PIN=4321 node server.mjs    → drugi PIN za admin (inače iz data/pin.txt, napravi se sam)
+ *   LK_TUNNEL=1 LK_PIN=4321 node server.mjs
+ *                                  → javna https adresa preko Cloudflare tunela (treba `cloudflared`),
+ *                                    pa telefoni mogu biti na bilo kojoj mreži ili mobilnim podacima
  */
 import http from "node:http";
 import { createHash, randomUUID } from "node:crypto";
+import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import { readFileSync, writeFileSync, renameSync, copyFileSync, existsSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, renameSync, copyFileSync, existsSync, mkdirSync, unlinkSync } from "node:fs";
 import { networkInterfaces } from "node:os";
 import { extname, join, normalize, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { runInNewContext } from "node:vm";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 8080;
-const PIN = String(process.env.LK_PIN || "1234");
 const DATA_DIR = process.env.LK_DATA || join(ROOT, "data");
+/* PIN za admin: LK_PIN, inače data/pin.txt (napravi se jednom, nasumično, i ostaje isti). */
+const PIN = (() => {
+  if (process.env.LK_PIN) return String(process.env.LK_PIN);
+  const file = join(DATA_DIR, "pin.txt");
+  try { const p = readFileSync(file, "utf8").replace(/\D/g, ""); if (p) return p; } catch { /* nema još */ }
+  const p = String(1000 + Math.floor(Math.random() * 9000));
+  try { mkdirSync(DATA_DIR, { recursive: true }); writeFileSync(file, `${p}\n`); } catch { /* ostaje samo za ovo pokretanje */ }
+  return p;
+})();
 const DATA_FILE = join(DATA_DIR, "lucky-kodee.json");
+const STICKER_DIR = join(DATA_DIR, "stickers");
+const TUNNEL = /^(1|true|da|yes)$/i.test(process.env.LK_TUNNEL || "");
+let publicUrl = null; // https://….trycloudflare.com kad tunel proradi
+let tunnelState = TUNNEL ? "starting" : "off"; // off | starting | on
 
 await import("./js/ledger.js");
 const L = globalThis.LKLedger;
+// imena ugrađenih stikera (iz js/config.js), da se iz admina ne doda isto ime
+const BUILTIN_NAMES = (() => {
+  const ctx = {};
+  ctx.window = ctx; // config.js piše u window.LK i čita globalni LK
+  runInNewContext(readFileSync(join(ROOT, "js/config.js"), "utf8"), ctx);
+  return ctx.LK.baseSlotSymbols.map((x) => x.name);
+})();
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json",
-  ".ico": "image/x-icon", ".woff2": "font/woff2",
+  ".ico": "image/x-icon", ".woff2": "font/woff2", ".webp": "image/webp",
 };
 
 function lanAddresses() {
@@ -43,8 +67,19 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   if (url.pathname === "/info") {
     const ips = lanAddresses();
+    const padUrls = [...(publicUrl ? [`${publicUrl}/pad`] : []), ...ips.map((ip) => `http://${ip}:${PORT}/pad`)];
     res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
-    res.end(JSON.stringify({ port: PORT, ips, padUrls: ips.map((ip) => `http://${ip}:${PORT}/pad`) }));
+    res.end(JSON.stringify({ port: PORT, ips, padUrls, tunnel: tunnelState }));
+    return;
+  }
+  // stikeri dodati iz admina; SVG ne sme da pokreće skripte
+  const sm = /^\/stickers\/([a-z0-9-]+\.(png|jpg|webp|svg))$/.exec(url.pathname);
+  if (sm) {
+    try {
+      const body = await readFile(join(STICKER_DIR, sm[1]));
+      res.writeHead(200, { "content-type": TYPES[`.${sm[2]}`], "cache-control": "no-cache", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'", "x-content-type-options": "nosniff" });
+      res.end(body);
+    } catch { res.writeHead(404); res.end(); }
     return;
   }
   const alias = { "/": "/index.html", "/pad": "/pad.html", "/admin": "/admin.html" };
@@ -81,6 +116,16 @@ function screens() { return [...clients.values()].filter((c) => c.role === "scre
 function admins() { return [...clients.values()].filter((c) => c.role === "admin"); }
 
 /* ---------------- evidencija na disku ---------------- */
+const MOVES = ["snake", "lion", "turbo", "autopilot", "lightning", "tunnel", "drift", "magnet"];
+const IMAGE_TYPES = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/svg+xml": "svg" };
+const MAX_IMAGE = 1024 * 1024; // 1 MB
+const cleanName = (v) => String(v || "").replace(/[\u0000-\u001f<>"]/g, "").trim().slice(0, 22);
+function normalizeStickers(list) {
+  if (!Array.isArray(list)) return [];
+  return list.filter((c) => c && /^c-[a-z0-9]{6,12}$/.test(c.id) && /^stickers\/[a-z0-9-]+\.(png|jpg|webp|svg)$/.test(c.src) && cleanName(c.name))
+    .map((c) => ({ id: c.id, name: cleanName(c.name), tile: /^#[0-9a-f]{6}$/i.test(c.tile) ? c.tile : "#6B57FF", move: MOVES.includes(c.move) ? c.move : "turbo", rare: !!c.rare, src: c.src }));
+}
+
 function loadDb() {
   for (const file of [DATA_FILE, `${DATA_FILE}.bak`]) {
     try {
@@ -88,12 +133,12 @@ function loadDb() {
       const days = {};
       Object.entries(raw.days || {}).forEach(([k, d]) => { if (/^\d{4}-\d{2}-\d{2}$/.test(k)) days[k] = L.normalizeDay(d); });
       if (file !== DATA_FILE) console.log(`  Glavni fajl sa podacima je oštećen, učitana rezervna kopija (${file}).`);
-      return { version: 1, settings: L.normalizeSettings(raw.settings), days };
+      return { version: 1, settings: L.normalizeSettings(raw.settings), days, stickers: normalizeStickers(raw.stickers) };
     } catch (e) {
       if (existsSync(file)) console.log(`  Ne mogu da pročitam ${file}: ${e.message}`);
     }
   }
-  return { version: 1, settings: L.normalizeSettings(), days: {} };
+  return { version: 1, settings: L.normalizeSettings(), days: {}, stickers: [] };
 }
 const db = loadDb();
 let saveTimer = null;
@@ -120,7 +165,7 @@ function today() {
 
 let live = null; // šta se trenutno dešava na velikom ekranu (za admin)
 
-function storeMsg() { return { t: "store", date: L.today(), day: today(), settings: db.settings }; }
+function storeMsg() { return { t: "store", date: L.today(), day: today(), settings: db.settings, stickers: db.stickers }; }
 function pushStore() { screens().forEach((s) => send(s, storeMsg())); pushAdmin(); }
 
 function adminState() {
@@ -130,6 +175,7 @@ function adminState() {
     t: "admin-state",
     date: L.today(),
     settings: db.settings,
+    stickers: db.stickers,
     summary: L.summary(day),
     given: day.given,
     board: L.top(day, 500),
@@ -148,14 +194,59 @@ function onAdmin(c, msg) {
     pushAdmin();
     return;
   }
+  if (msg.t === "admin:sticker-add") { addSticker(c, msg); return; }
+  if (msg.t === "admin:sticker-remove") {
+    const s = db.stickers.find((x) => x.id === msg.id);
+    if (!s) return;
+    db.stickers = db.stickers.filter((x) => x !== s);
+    db.settings.disabled = db.settings.disabled.filter((x) => x !== s.id);
+    try { unlinkSync(join(STICKER_DIR, s.src.slice("stickers/".length))); } catch { /* već obrisan */ }
+    save();
+    pushStore();
+    return;
+  }
   if (msg.t === "admin:do") {
     const day = today();
     if (msg.do === "stop") screens().forEach((s) => send(s, { t: "admin", do: "stop" }));
+    if (msg.do === "reload") { screens().forEach((s) => send(s, { t: "admin", do: "reload" })); return; }
     if (msg.do === "clear-board") { day.board = []; save(); }
     pushStore();
     return;
   }
   if (msg.t === "admin:refresh") send(c, adminState());
+}
+
+function addSticker(c, msg) {
+  const fail = (error) => send(c, { t: "sticker-error", error });
+  const s = msg.sticker || {};
+  const name = cleanName(s.name);
+  if (!name) return fail("Upiši ime stikera.");
+  const taken = [...db.stickers.map((x) => x.name), ...BUILTIN_NAMES].some((n) => n.toLowerCase() === name.toLowerCase());
+  if (taken) return fail("Stiker sa tim imenom već postoji.");
+  const m = /^data:(image\/(?:png|jpeg|webp|svg\+xml));base64,([A-Za-z0-9+/=]+)$/.exec(String(msg.image || ""));
+  if (!m) return fail("Slika mora biti PNG, JPG, WebP ili SVG.");
+  const bytes = Buffer.from(m[2], "base64");
+  if (!bytes.length || bytes.length > MAX_IMAGE) return fail("Slika je veća od 1 MB.");
+  const id = `c-${randomUUID().replace(/-/g, "").slice(0, 8)}`;
+  const file = `${id}.${IMAGE_TYPES[m[1]]}`;
+  try {
+    mkdirSync(STICKER_DIR, { recursive: true });
+    writeFileSync(join(STICKER_DIR, file), bytes);
+  } catch (e) { return fail(`Slika nije sačuvana: ${e.message}`); }
+  db.stickers.push(normalizeStickers([{ id, name, tile: s.tile, move: s.move, rare: s.rare, src: `stickers/${file}` }])[0]);
+  saveNow();
+  send(c, { t: "sticker-added", id });
+  pushStore();
+}
+
+/* PIN preko interneta (tunel): posle 5 pogrešnih pokušaja ta adresa čeka minut. */
+const pinFails = new Map(); // adresa → { n, until }
+function pinBlocked(key) { const f = pinFails.get(key); return !!f && f.until > Date.now(); }
+function pinFailed(key) {
+  const f = pinFails.get(key) || { n: 0, until: 0 };
+  f.n += 1;
+  if (f.n >= 5) { f.n = 0; f.until = Date.now() + 60000; }
+  pinFails.set(key, f);
 }
 
 function onMessage(id, raw) {
@@ -165,7 +256,9 @@ function onMessage(id, raw) {
   try { msg = JSON.parse(raw); } catch { return; }
   if (msg.t === "hello") {
     if (msg.role === "admin") {
-      if (String(msg.pin || "") !== PIN) { send(c, { t: "denied" }); return; }
+      if (pinBlocked(c.addr)) { send(c, { t: "denied", wait: true }); return; }
+      if (String(msg.pin || "") !== PIN) { pinFailed(c.addr); send(c, { t: "denied" }); return; }
+      pinFails.delete(c.addr);
       c.role = "admin";
       send(c, { t: "welcome", id });
       send(c, adminState());
@@ -217,7 +310,8 @@ server.on("upgrade", (req, socket) => {
   socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
   socket.setNoDelay(true);
   const id = randomUUID().slice(0, 8);
-  clients.set(id, { socket, role: null, alive: true });
+  const addr = String(req.headers["cf-connecting-ip"] || socket.remoteAddress || "");
+  clients.set(id, { socket, role: null, alive: true, addr });
   let buf = Buffer.alloc(0);
   let fragments = [];
 
@@ -261,17 +355,62 @@ setInterval(() => {
   }
 }, 10000);
 
+/* Cloudflare tunel (LK_TUNNEL=1): javna https adresa bez naloga. Ekran je dobija preko /info i menja QR. */
+let tunnelProc = null;
+function startTunnel() {
+  if (PIN === "1234") {
+    console.log("  Tunel NIJE pokrenut: admin bi bio dostupan sa interneta sa PIN-om 1234.");
+    console.log("  Pokreni ponovo sa svojim PIN-om: LK_TUNNEL=1 LK_PIN=<tvoj-pin> node server.mjs\n");
+    tunnelState = "off";
+    return;
+  }
+  tunnelProc = spawn("cloudflared", ["tunnel", "--no-autoupdate", "--url", `http://localhost:${PORT}`], { stdio: ["ignore", "pipe", "pipe"] });
+  const read = (chunk) => {
+    const m = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/.exec(String(chunk));
+    if (m && !publicUrl) {
+      publicUrl = m[0];
+      tunnelState = "on";
+      console.log(`  Tunel radi. Telefoni (bilo koja mreža): ${publicUrl}/pad`);
+      console.log(`  Admin (bilo koja mreža):            ${publicUrl}/admin\n`);
+    }
+  };
+  tunnelProc.stdout.on("data", read);
+  tunnelProc.stderr.on("data", read);
+  tunnelProc.on("error", () => {
+    console.log("  Tunel nije pokrenut: nema programa cloudflared. Instaliraj ga sa: brew install cloudflared\n");
+    tunnelProc = null;
+    tunnelState = "off";
+  });
+  tunnelProc.on("exit", (code) => {
+    if (tunnelProc) console.log(`  Tunel se ugasio (kod ${code}). Telefoni sada rade samo na istoj Wi-Fi mreži.`);
+    publicUrl = null;
+    tunnelProc = null;
+    tunnelState = "off";
+  });
+}
+
+server.on("error", (e) => {
+  if (e.code === "EADDRINUSE") {
+    console.log(`\n  Lucky Kodee već radi na ovom laptopu (port ${PORT}). Otvori http://localhost:${PORT}`);
+    console.log("  Ako hoćeš ponovo da ga pokreneš, prvo zatvori stari prozor terminala.\n");
+    process.exit(1);
+  }
+  throw e;
+});
+
 server.listen(PORT, () => {
   const ips = lanAddresses();
   console.log("\n  Lucky Kodee radi.\n");
   console.log(`  Veliki ekran:  http://localhost:${PORT}`);
   ips.forEach((ip) => console.log(`  Telefoni:      http://${ip}:${PORT}/pad`));
-  ips.slice(0, 1).forEach((ip) => console.log(`  Admin:         http://${ip}:${PORT}/admin   (PIN: ${PIN === "1234" ? "1234, promeni sa LK_PIN=..." : "iz LK_PIN"})`));
+  ips.slice(0, 1).forEach((ip) => console.log(`  Admin:         http://${ip}:${PORT}/admin   (ili A na velikom ekranu)`));
+  console.log(`  PIN za admin:  ${PIN}${PIN === "1234" ? "   (podrazumevani; promeni sa LK_PIN=...)" : ""}`);
   console.log(`  Podaci:        ${DATA_FILE}`);
   if (!ips.length) console.log("  Nema mreže: telefoni ne mogu da se povežu (radi samo tastatura).");
-  console.log("\n  Telefoni moraju biti na istoj Wi-Fi mreži kao ovaj laptop.\n");
+  if (TUNNEL) { console.log("\n  Pokrećem tunel…\n"); startTunnel(); }
+  else console.log("\n  Telefoni moraju biti na istoj Wi-Fi mreži kao ovaj laptop (ili pokreni sa LK_TUNNEL=1).\n");
 });
 
 // podaci se ne gube ni kad se server ugasi ili padne
-for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { saveNow(); process.exit(0); });
+for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { saveNow(); if (tunnelProc) tunnelProc.kill(); process.exit(0); });
 process.on("uncaughtException", (e) => { console.log(`  Greška (server nastavlja): ${e.stack || e}`); saveNow(); });

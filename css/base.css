@@ -231,3 +231,35 @@ body.is-local .local-only { display: revert !important; }
 body.is-local .btn-row.local-only { display: flex !important; }
 body.is-local kbd.local-only { display: inline-grid !important; }
 body.is-local .phone-only { display: none !important; }
+
+/* ---------- naziv događaja (admin) ---------- */
+.brand__event { font: 600 13px/1 var(--font-mono); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 28ch; }
+
+/* ---------- dijalog (imena za igru bez telefona, QR za admin) ---------- */
+.dlg {
+  width: min(100% - 32px, 560px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-l);
+  background: var(--surface-1);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line-strong), 0 40px 120px -24px rgba(107, 87, 255, .5);
+}
+.dlg::backdrop { background: rgba(0, 0, 0, .72); backdrop-filter: blur(6px); }
+.dlg__body { display: grid; justify-items: center; gap: var(--space-5); padding: var(--space-6); text-align: center; }
+.dlg__fields { display: grid; gap: var(--space-4); width: 100%; justify-items: center; }
+.dlg .btn-row { justify-content: center; }
+
+/* polje za unos: isto kao na telefonu (pad.css .field) */
+.field { display: grid; gap: 6px; width: min(100%, 340px); text-align: left; }
+.field span { display: flex; align-items: center; gap: 4px; font: 600 13px/1 var(--font-mono); color: var(--text-2); }
+.field input {
+  min-height: 56px; padding: 0 16px;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-m);
+  background: var(--bg);
+  color: var(--text);
+  font: 600 18px/1 var(--font-mono);
+}
+.field input:focus { outline: 2px solid var(--violet-soft); outline-offset: 1px; }
+.field--p1 input:focus { outline-color: var(--p1); }
+.field--p2 input:focus { outline-color: var(--p2); }
